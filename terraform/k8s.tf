@@ -9,6 +9,7 @@ resource "yandex_kubernetes_cluster" "k8s_cluster" {
   depends_on = [
     yandex_resourcemanager_folder_iam_member.cluster_agent,
     yandex_resourcemanager_folder_iam_member.cluster_vpc_public,
+    yandex_resourcemanager_folder_iam_member.lb_vpc,
   ]
   cluster_ipv4_ranges = [local.k8s_pod_cidr]
   service_ipv4_range  = local.k8s_service_cidr
@@ -37,7 +38,7 @@ resource "yandex_kubernetes_node_group" "worker_node" {
   }
   scale_policy {
     fixed_scale {
-      size = 1
+      size = 2
     }
   }
   instance_template {
@@ -51,7 +52,12 @@ resource "yandex_kubernetes_node_group" "worker_node" {
 
     boot_disk {
       type = "network-ssd"
-      size = 32
+      size = 30
+    }
+
+    deploy_policy {
+      max_expansion   = 1
+      max_unavailable = 0
     }
 
     network_interface {

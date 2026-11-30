@@ -24,6 +24,12 @@ resource "yandex_resourcemanager_folder_iam_member" "cluster_vpc_public" {
   member    = "serviceAccount:${yandex_iam_service_account.k8s_cluster_sa.id}"
 }
 
+resource "yandex_resourcemanager_folder_iam_member" "lb_vpc" {
+  folder_id = var.yc_folder_id
+  role      = "load-balancer.admin"
+  member    = "serviceAccount:${yandex_iam_service_account.k8s_cluster_sa.id}"
+}
+
 # ========================================================
 # SA и статический ключ для доступа приложения к S3
 # ========================================================

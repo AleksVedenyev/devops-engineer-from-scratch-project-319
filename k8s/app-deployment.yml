@@ -4,7 +4,7 @@ metadata:
   name: app-deployment
   namespace: app
 spec:
-  replicas: 1
+  replicas: 2
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -20,7 +20,7 @@ spec:
     spec:
       containers:
         - name: project-devops-deploy
-          image: aleksved/project-devops-deploy:latest
+          image: aleksved/project-devops-deploy:a5942fc4f430280cdc582061afd1fa194a7f7c8e
           ports:
             - containerPort: 8080
               name: http

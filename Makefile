@@ -48,6 +48,8 @@ k8s-deploy:
 	@$(MAKE) secret
 	@cd $(K8S_DIR) && kubectl apply -f app-deployment.yml && \
 	kubectl apply -f app-service.yml && \
+	kubectl apply -f app-pdb.yml && \
+	kubectl apply -f app-hpa.yml && \
 	kubectl rollout status deployment/app-deployment -n $(NAMESPACE) --timeout=5m
 
 rollout:
