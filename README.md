@@ -21,6 +21,7 @@ Terraform-конфигурация для приложения. Создаёт:
 - Linux, macOS или Windows с WSL2
 - [Terraform](https://developer.hashicorp.com/terraform/install) **>= 1.11** (нужна опция `use_lockfile` в S3-бэкенде)
 - [Yandex Cloud CLI (`yc`)](https://yandex.cloud/ru/docs/cli/quickstart#install)
+- [Helm](https://helm.sh/docs/intro/install/) >= 3.8.0 для установки и обновления Prometheus Operator
 - `make`
 - `kubectl` для работы с кластером после создания
 - `envsubst` (входит в пакет `gettext`) для подстановки значений в шаблоны манифестов
