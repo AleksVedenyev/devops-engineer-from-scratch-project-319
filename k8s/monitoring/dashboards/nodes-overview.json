@@ -1,0 +1,538 @@
+{
+  "title": "Node system resources",
+  "name": "",
+  "description": "",
+  "parametrization": null,
+  "eventSources": {
+    "infra": []
+  },
+  "widgets": [
+    {
+      "links": [],
+      "position": {
+        "x": "0",
+        "y": "0",
+        "w": "12",
+        "h": "8"
+      },
+      "multiSourceChart": {
+        "targets": [
+          {
+            "dataSourceId": "73f8904b-1f62-4ace-91ed-3053309f18b6",
+            "query": "{project = \"folder__b1gclhrkrafjp6jmgnps\", cluster = \"default\", service = \"__managed-kubernetes__\", name = \"node.ephemeral_storage.used_bytes\"}",
+            "textMode": false,
+            "hidden": true,
+            "name": "A",
+            "type": "monitoring"
+          },
+          {
+            "dataSourceId": "73f8904b-1f62-4ace-91ed-3053309f18b6",
+            "query": "{project = \"folder__b1gclhrkrafjp6jmgnps\", cluster = \"default\", service = \"__managed-kubernetes__\", name = \"node.ephemeral_storage.total_bytes\"}",
+            "textMode": false,
+            "hidden": true,
+            "name": "B",
+            "type": "monitoring"
+          },
+          {
+            "dataSourceId": "73f8904b-1f62-4ace-91ed-3053309f18b6",
+            "query": "(A / B) * 100",
+            "textMode": true,
+            "hidden": false,
+            "name": "C",
+            "type": "monitoring"
+          }
+        ],
+        "dataSources": [
+          {
+            "id": "73f8904b-1f62-4ace-91ed-3053309f18b6",
+            "downsampling": {
+              "gridAggregation": "GRID_AGGREGATION_UNSPECIFIED",
+              "gapFilling": "GAP_FILLING_UNSPECIFIED"
+            },
+            "type": "monitoring"
+          }
+        ],
+        "seriesOverrides": [],
+        "overlays": [],
+        "id": "j5ggzz4kz",
+        "visualizationSettings": {
+          "type": "VISUALIZATION_TYPE_UNSPECIFIED",
+          "normalize": false,
+          "interpolate": "INTERPOLATE_UNSPECIFIED",
+          "aggregation": "SERIES_AGGREGATION_UNSPECIFIED",
+          "colorSchemeSettings": {
+            "automatic": {},
+            "scheme": "automatic"
+          },
+          "heatmapSettings": null,
+          "yaxisSettings": {
+            "left": {
+              "type": "YAXIS_TYPE_LINEAR",
+              "title": "",
+              "min": "0",
+              "max": "100",
+              "unitFormat": "UNIT_PERCENT",
+              "precision": null
+            },
+            "right": {
+              "type": "YAXIS_TYPE_LINEAR",
+              "title": "",
+              "min": "",
+              "max": "",
+              "unitFormat": "UNIT_FORMAT_UNSPECIFIED",
+              "precision": null
+            }
+          },
+          "title": "",
+          "showLabels": false,
+          "tilesSettings": null,
+          "hidePartialData": false,
+          "barChartSettings": null,
+          "fill": "FILL_UNSPECIFIED",
+          "fillOpacity": null,
+          "tableSettings": null
+        },
+        "nameHidingSettings": null,
+        "description": "",
+        "title": "Disk Usage %",
+        "displayLegend": false,
+        "freeze": "FREEZE_DURATION_UNSPECIFIED",
+        "repeat": null,
+        "thresholds": {
+          "items": [
+            {
+              "color": "#92db00",
+              "id": "542fe71c-a55a-4e2c-84dd-4c174927ef36"
+            }
+          ],
+          "showMode": "CONSTANT_LINE"
+        },
+        "eventSources": null,
+        "legendSettings": {
+          "position": "POSITION_BOTTOM",
+          "list": {
+            "columnsCount": 0
+          },
+          "truncate": "TRUNCATE_END"
+        }
+      },
+      "widget": "multiSourceChart"
+    },
+    {
+      "links": [],
+      "position": {
+        "x": "12",
+        "y": "0",
+        "w": "12",
+        "h": "8"
+      },
+      "multiSourceChart": {
+        "targets": [
+          {
+            "dataSourceId": "9016709b-19b2-4d92-9d7e-60ba20169680",
+            "query": "{project = \"folder__b1gclhrkrafjp6jmgnps\", cluster = \"default\", service = \"__managed-kubernetes__\", name = \"node.cpu.core_usage_time\"}",
+            "textMode": false,
+            "hidden": true,
+            "name": "A",
+            "type": "monitoring"
+          },
+          {
+            "dataSourceId": "9016709b-19b2-4d92-9d7e-60ba20169680",
+            "query": "{project = \"folder__b1gclhrkrafjp6jmgnps\", cluster = \"default\", service = \"__managed-kubernetes__\", name = \"node.cpu.total_cores\"}",
+            "textMode": false,
+            "hidden": true,
+            "name": "B",
+            "type": "monitoring"
+          },
+          {
+            "dataSourceId": "9016709b-19b2-4d92-9d7e-60ba20169680",
+            "query": "(A / 1000 / B) * 100",
+            "textMode": true,
+            "hidden": false,
+            "name": "C",
+            "type": "monitoring"
+          }
+        ],
+        "dataSources": [
+          {
+            "id": "9016709b-19b2-4d92-9d7e-60ba20169680",
+            "downsampling": {
+              "gridAggregation": "GRID_AGGREGATION_UNSPECIFIED",
+              "gapFilling": "GAP_FILLING_UNSPECIFIED"
+            },
+            "type": "monitoring"
+          }
+        ],
+        "seriesOverrides": [],
+        "overlays": [],
+        "id": "lqaycf9rp",
+        "visualizationSettings": {
+          "type": "VISUALIZATION_TYPE_UNSPECIFIED",
+          "normalize": false,
+          "interpolate": "INTERPOLATE_UNSPECIFIED",
+          "aggregation": "SERIES_AGGREGATION_UNSPECIFIED",
+          "colorSchemeSettings": {
+            "automatic": {},
+            "scheme": "automatic"
+          },
+          "heatmapSettings": null,
+          "yaxisSettings": {
+            "left": {
+              "type": "YAXIS_TYPE_LINEAR",
+              "title": "",
+              "min": "0",
+              "max": "100",
+              "unitFormat": "UNIT_PERCENT",
+              "precision": null
+            },
+            "right": {
+              "type": "YAXIS_TYPE_LINEAR",
+              "title": "",
+              "min": "",
+              "max": "",
+              "unitFormat": "UNIT_FORMAT_UNSPECIFIED",
+              "precision": null
+            }
+          },
+          "title": "",
+          "showLabels": false,
+          "tilesSettings": null,
+          "hidePartialData": false,
+          "barChartSettings": null,
+          "fill": "FILL_UNSPECIFIED",
+          "fillOpacity": null,
+          "tableSettings": null
+        },
+        "nameHidingSettings": null,
+        "description": "",
+        "title": "CPU Usage %",
+        "displayLegend": false,
+        "freeze": "FREEZE_DURATION_UNSPECIFIED",
+        "repeat": null,
+        "thresholds": {
+          "items": [
+            {
+              "color": "#92db00",
+              "id": "141ef5c7-f277-4e73-8ef8-5940fa4d7dd8"
+            }
+          ],
+          "showMode": "CONSTANT_LINE"
+        },
+        "eventSources": null,
+        "legendSettings": {
+          "position": "POSITION_BOTTOM",
+          "list": {
+            "columnsCount": 0
+          },
+          "truncate": "TRUNCATE_END"
+        }
+      },
+      "widget": "multiSourceChart"
+    },
+    {
+      "links": [],
+      "position": {
+        "x": "24",
+        "y": "0",
+        "w": "12",
+        "h": "8"
+      },
+      "multiSourceChart": {
+        "targets": [
+          {
+            "dataSourceId": "73f8904b-1f62-4ace-91ed-3053309f18b6",
+            "query": "{project = \"folder__b1gclhrkrafjp6jmgnps\", cluster = \"default\", service = \"__managed-kubernetes__\", name = \"node.memory.working_set_bytes\"}",
+            "textMode": false,
+            "hidden": true,
+            "name": "A",
+            "type": "monitoring"
+          },
+          {
+            "dataSourceId": "73f8904b-1f62-4ace-91ed-3053309f18b6",
+            "query": "{project = \"folder__b1gclhrkrafjp6jmgnps\", cluster = \"default\", service = \"__managed-kubernetes__\", name = \"node.memory.total_bytes\"}",
+            "textMode": false,
+            "hidden": true,
+            "name": "B",
+            "type": "monitoring"
+          },
+          {
+            "dataSourceId": "73f8904b-1f62-4ace-91ed-3053309f18b6",
+            "query": "(A / B) * 100",
+            "textMode": true,
+            "hidden": false,
+            "name": "C",
+            "type": "monitoring"
+          }
+        ],
+        "dataSources": [
+          {
+            "id": "73f8904b-1f62-4ace-91ed-3053309f18b6",
+            "downsampling": {
+              "gridAggregation": "GRID_AGGREGATION_UNSPECIFIED",
+              "gapFilling": "GAP_FILLING_UNSPECIFIED"
+            },
+            "type": "monitoring"
+          }
+        ],
+        "seriesOverrides": [],
+        "overlays": [],
+        "id": "tb4k0676k",
+        "visualizationSettings": {
+          "type": "VISUALIZATION_TYPE_UNSPECIFIED",
+          "normalize": false,
+          "interpolate": "INTERPOLATE_UNSPECIFIED",
+          "aggregation": "SERIES_AGGREGATION_UNSPECIFIED",
+          "colorSchemeSettings": {
+            "automatic": {},
+            "scheme": "automatic"
+          },
+          "heatmapSettings": null,
+          "yaxisSettings": {
+            "left": {
+              "type": "YAXIS_TYPE_LINEAR",
+              "title": "",
+              "min": "0",
+              "max": "100",
+              "unitFormat": "UNIT_PERCENT",
+              "precision": null
+            },
+            "right": {
+              "type": "YAXIS_TYPE_LINEAR",
+              "title": "",
+              "min": "",
+              "max": "",
+              "unitFormat": "UNIT_FORMAT_UNSPECIFIED",
+              "precision": null
+            }
+          },
+          "title": "",
+          "showLabels": false,
+          "tilesSettings": null,
+          "hidePartialData": false,
+          "barChartSettings": null,
+          "fill": "FILL_UNSPECIFIED",
+          "fillOpacity": null,
+          "tableSettings": null
+        },
+        "nameHidingSettings": null,
+        "description": "",
+        "title": "Memory Usage %",
+        "displayLegend": false,
+        "freeze": "FREEZE_DURATION_UNSPECIFIED",
+        "repeat": null,
+        "thresholds": {
+          "items": [
+            {
+              "color": "#92db00",
+              "id": "0a2f975b-8e19-434f-b7b5-54c2410244f0"
+            }
+          ],
+          "showMode": "CONSTANT_LINE"
+        },
+        "eventSources": null,
+        "legendSettings": {
+          "position": "POSITION_BOTTOM",
+          "list": {
+            "columnsCount": 0
+          },
+          "truncate": "TRUNCATE_END"
+        }
+      },
+      "widget": "multiSourceChart"
+    },
+    {
+      "links": [],
+      "position": {
+        "x": "0",
+        "y": "8",
+        "w": "12",
+        "h": "8"
+      },
+      "multiSourceChart": {
+        "targets": [
+          {
+            "dataSourceId": "9016709b-19b2-4d92-9d7e-60ba20169680",
+            "query": "{project = \"folder__b1gclhrkrafjp6jmgnps\", cluster = \"default\", service = \"__managed-kubernetes__\", name = \"node.cpu.core_usage_time\"}",
+            "textMode": false,
+            "hidden": false,
+            "name": "A",
+            "type": "monitoring"
+          }
+        ],
+        "dataSources": [
+          {
+            "id": "9016709b-19b2-4d92-9d7e-60ba20169680",
+            "downsampling": {
+              "gridAggregation": "GRID_AGGREGATION_UNSPECIFIED",
+              "gapFilling": "GAP_FILLING_UNSPECIFIED"
+            },
+            "type": "monitoring"
+          }
+        ],
+        "seriesOverrides": [],
+        "overlays": [],
+        "id": "noz3g8sc5",
+        "visualizationSettings": {
+          "type": "VISUALIZATION_TYPE_UNSPECIFIED",
+          "normalize": false,
+          "interpolate": "INTERPOLATE_UNSPECIFIED",
+          "aggregation": "SERIES_AGGREGATION_UNSPECIFIED",
+          "colorSchemeSettings": {
+            "automatic": {},
+            "scheme": "automatic"
+          },
+          "heatmapSettings": null,
+          "yaxisSettings": {
+            "left": {
+              "type": "YAXIS_TYPE_LINEAR",
+              "title": "",
+              "min": "",
+              "max": "",
+              "unitFormat": "UNIT_MILLISECONDS",
+              "precision": null
+            },
+            "right": {
+              "type": "YAXIS_TYPE_LINEAR",
+              "title": "",
+              "min": "",
+              "max": "",
+              "unitFormat": "UNIT_FORMAT_UNSPECIFIED",
+              "precision": null
+            }
+          },
+          "title": "",
+          "showLabels": false,
+          "tilesSettings": null,
+          "hidePartialData": false,
+          "barChartSettings": null,
+          "fill": "FILL_UNSPECIFIED",
+          "fillOpacity": null,
+          "tableSettings": null
+        },
+        "nameHidingSettings": null,
+        "description": "",
+        "title": "CPU Usage",
+        "displayLegend": false,
+        "freeze": "FREEZE_DURATION_UNSPECIFIED",
+        "repeat": null,
+        "thresholds": {
+          "items": [
+            {
+              "color": "#92db00",
+              "id": "94cb9945-03b9-41db-809a-ddf10bbfd726"
+            }
+          ],
+          "showMode": "CONSTANT_LINE"
+        },
+        "eventSources": null,
+        "legendSettings": {
+          "position": "POSITION_BOTTOM",
+          "list": {
+            "columnsCount": 0
+          },
+          "truncate": "TRUNCATE_END"
+        }
+      },
+      "widget": "multiSourceChart"
+    },
+    {
+      "links": [],
+      "position": {
+        "x": "12",
+        "y": "8",
+        "w": "12",
+        "h": "8"
+      },
+      "multiSourceChart": {
+        "targets": [
+          {
+            "dataSourceId": "9016709b-19b2-4d92-9d7e-60ba20169680",
+            "query": "{project = \"folder__b1gclhrkrafjp6jmgnps\", cluster = \"default\", service = \"__managed-kubernetes__\", name = \"node.memory.working_set_bytes\"}",
+            "textMode": false,
+            "hidden": false,
+            "name": "A",
+            "type": "monitoring"
+          }
+        ],
+        "dataSources": [
+          {
+            "id": "9016709b-19b2-4d92-9d7e-60ba20169680",
+            "downsampling": {
+              "gridAggregation": "GRID_AGGREGATION_UNSPECIFIED",
+              "gapFilling": "GAP_FILLING_UNSPECIFIED"
+            },
+            "type": "monitoring"
+          }
+        ],
+        "seriesOverrides": [],
+        "overlays": [],
+        "id": "23v21vo8w",
+        "visualizationSettings": {
+          "type": "VISUALIZATION_TYPE_UNSPECIFIED",
+          "normalize": false,
+          "interpolate": "INTERPOLATE_UNSPECIFIED",
+          "aggregation": "SERIES_AGGREGATION_UNSPECIFIED",
+          "colorSchemeSettings": {
+            "automatic": {},
+            "scheme": "automatic"
+          },
+          "heatmapSettings": null,
+          "yaxisSettings": {
+            "left": {
+              "type": "YAXIS_TYPE_LINEAR",
+              "title": "",
+              "min": "",
+              "max": "",
+              "unitFormat": "UNIT_BYTES_SI",
+              "precision": null
+            },
+            "right": {
+              "type": "YAXIS_TYPE_LINEAR",
+              "title": "",
+              "min": "",
+              "max": "",
+              "unitFormat": "UNIT_FORMAT_UNSPECIFIED",
+              "precision": null
+            }
+          },
+          "title": "",
+          "showLabels": false,
+          "tilesSettings": null,
+          "hidePartialData": false,
+          "barChartSettings": null,
+          "fill": "FILL_UNSPECIFIED",
+          "fillOpacity": null,
+          "tableSettings": null
+        },
+        "nameHidingSettings": null,
+        "description": "",
+        "title": "Memory Usage",
+        "displayLegend": false,
+        "freeze": "FREEZE_DURATION_UNSPECIFIED",
+        "repeat": null,
+        "thresholds": {
+          "items": [
+            {
+              "color": "#92db00",
+              "id": "4856e1d7-d6a5-4689-a94f-5c9f447bfee2"
+            }
+          ],
+          "showMode": "CONSTANT_LINE"
+        },
+        "eventSources": null,
+        "legendSettings": {
+          "position": "POSITION_BOTTOM",
+          "list": {
+            "columnsCount": 0
+          },
+          "truncate": "TRUNCATE_END"
+        }
+      },
+      "widget": "multiSourceChart"
+    }
+  ],
+  "links": [],
+  "overlays": [],
+  "annotationsSettings": null,
+  "presetItems": []
+}

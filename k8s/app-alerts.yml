@@ -1,0 +1,60 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: app-alerts
+  namespace: app
+  labels:
+    release: prometheus
+spec:
+  groups:
+    - name: app.rules
+      rules:
+        - alert: AppHigh5xxRate
+          expr: |
+            sum(rate(http_server_requests_seconds_count{namespace="app", status=~"5.."}[5m]))
+            /
+            sum(rate(http_server_requests_seconds_count{namespace="app"}[5m])) > 0.05
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Доля 5xx выше 5%"
+            description: "Более 5% запросов к приложению завершаются ошибкой 5xx в течение 5 минут"
+
+        - alert: AppHighLatency
+          expr: |
+            sum(rate(http_server_requests_seconds_sum{namespace="app", uri!~"/actuator.*"}[5m]))
+            /
+            sum(rate(http_server_requests_seconds_count{namespace="app", uri!~"/actuator.*"}[5m])) > 1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Средняя latency выше 1 с"
+            description: "Средняя latency приложения превышает 1 секунду в течение 5 минут"
+
+        - alert: AppPodRestarting
+          expr: increase(kube_pod_container_status_restarts_total{namespace="app"}[15m]) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: "Под {{ $labels.pod }} перезапускался"
+            description: "Контейнер {{ $labels.container }} в поде {{ $labels.pod }} перезапустился за последние 15 минут"
+
+        - alert: AppReplicasUnavailable
+          expr: kube_deployment_status_replicas_available{namespace="app", deployment="app-deployment"} < 2
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Доступно меньше 2 реплик"
+            description: "Доступных реплик app-deployment меньше минимума (2) в течение 5 минут"
+
+        - alert: AppMetricsTargetDown
+          expr: up{namespace="app", service="app-metrics"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Метрики приложения недоступны"
+            description: "Prometheus не может собрать метрики с {{ $labels.pod }}"

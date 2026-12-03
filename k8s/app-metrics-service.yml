@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: app-metrics
+  namespace: app
+  labels:
+    component: metrics
+spec:
+  type: ClusterIP
+  selector:
+    app: app
+  ports:
+    - name: metrics
+      port: 9090
+      targetPort: metrics

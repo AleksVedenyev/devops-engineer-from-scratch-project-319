@@ -41,14 +41,14 @@ spec:
           readinessProbe:
             httpGet:
               path: /actuator/health/readiness
-              port: 9090
+              port: metrics
             initialDelaySeconds: 60
             periodSeconds: 5
             failureThreshold: 3
           livenessProbe:
             httpGet:
               path: /actuator/health/liveness
-              port: 9090
+              port: metrics
             initialDelaySeconds: 70
             periodSeconds: 10
             timeoutSeconds: 3

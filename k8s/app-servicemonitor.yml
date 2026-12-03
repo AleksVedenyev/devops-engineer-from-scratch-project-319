@@ -1,0 +1,17 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: app
+  namespace: app
+  labels:
+    release: prometheus
+spec:
+  selector:
+    matchLabels:
+      component: metrics
+  namespaceSelector:
+    matchNames: [app]
+  endpoints:
+    - port: metrics
+      path: /actuator/prometheus
+      interval: 30s

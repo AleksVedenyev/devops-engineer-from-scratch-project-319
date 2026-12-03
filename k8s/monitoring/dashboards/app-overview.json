@@ -1,0 +1,813 @@
+{
+  "title": "Application Availability & Resource Usage",
+  "name": "",
+  "description": "",
+  "parametrization": null,
+  "eventSources": {
+    "infra": []
+  },
+  "widgets": [
+    {
+      "links": [],
+      "position": {
+        "x": "0",
+        "y": "0",
+        "w": "12",
+        "h": "8"
+      },
+      "multiSourceChart": {
+        "targets": [
+          {
+            "dataSourceId": "a50a6da4-3363-4d83-ac65-aef53c29e2d9",
+            "workspaceId": "monso1couethq5nc4ekk",
+            "query": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"app\", container!=\"\", container!=\"POD\"}[5m]))",
+            "textMode": true,
+            "hidden": false,
+            "name": "A",
+            "step": "",
+            "type": "prometheus"
+          }
+        ],
+        "dataSources": [
+          {
+            "id": "a50a6da4-3363-4d83-ac65-aef53c29e2d9",
+            "step": "0",
+            "type": "prometheus"
+          }
+        ],
+        "seriesOverrides": [],
+        "overlays": [],
+        "id": "waek6728s",
+        "visualizationSettings": {
+          "type": "VISUALIZATION_TYPE_UNSPECIFIED",
+          "normalize": false,
+          "interpolate": "INTERPOLATE_UNSPECIFIED",
+          "aggregation": "SERIES_AGGREGATION_UNSPECIFIED",
+          "colorSchemeSettings": {
+            "automatic": {},
+            "scheme": "automatic"
+          },
+          "heatmapSettings": null,
+          "yaxisSettings": {
+            "left": {
+              "type": "YAXIS_TYPE_LINEAR",
+              "title": "",
+              "min": "",
+              "max": "",
+              "unitFormat": "UNIT_FORMAT_UNSPECIFIED",
+              "precision": null
+            },
+            "right": {
+              "type": "YAXIS_TYPE_LINEAR",
+              "title": "",
+              "min": "",
+              "max": "",
+              "unitFormat": "UNIT_FORMAT_UNSPECIFIED",
+              "precision": null
+            }
+          },
+          "title": "",
+          "showLabels": false,
+          "tilesSettings": null,
+          "hidePartialData": false,
+          "barChartSettings": null,
+          "fill": "FILL_UNSPECIFIED",
+          "fillOpacity": null,
+          "tableSettings": null
+        },
+        "nameHidingSettings": null,
+        "description": "",
+        "title": "Pods CPU",
+        "displayLegend": false,
+        "freeze": "FREEZE_DURATION_UNSPECIFIED",
+        "repeat": null,
+        "thresholds": {
+          "items": [
+            {
+              "color": "#92db00",
+              "id": "7114d203-3b70-407a-911b-907277125e68"
+            }
+          ],
+          "showMode": "CONSTANT_LINE"
+        },
+        "eventSources": null,
+        "legendSettings": {
+          "sortRules": [],
+          "position": "POSITION_BOTTOM",
+          "truncate": "TRUNCATE_END",
+          "size": null,
+          "list": {
+            "columnsCount": 0
+          },
+          "view": "list"
+        }
+      },
+      "widget": "multiSourceChart"
+    },
+    {
+      "links": [],
+      "position": {
+        "x": "12",
+        "y": "0",
+        "w": "12",
+        "h": "8"
+      },
+      "multiSourceChart": {
+        "targets": [
+          {
+            "dataSourceId": "a50a6da4-3363-4d83-ac65-aef53c29e2d9",
+            "workspaceId": "monso1couethq5nc4ekk",
+            "query": "sum(rate(http_server_requests_seconds_count{namespace=\"app\", status=~\"5..\"}[5m]))",
+            "textMode": true,
+            "hidden": false,
+            "name": "Available",
+            "step": "",
+            "type": "prometheus"
+          }
+        ],
+        "dataSources": [
+          {
+            "id": "a50a6da4-3363-4d83-ac65-aef53c29e2d9",
+            "step": "0",
+            "type": "prometheus"
+          }
+        ],
+        "seriesOverrides": [],
+        "overlays": [],
+        "id": "9ytrw4exe",
+        "visualizationSettings": {
+          "type": "VISUALIZATION_TYPE_LINE",
+          "normalize": false,
+          "interpolate": "INTERPOLATE_UNSPECIFIED",
+          "aggregation": "SERIES_AGGREGATION_UNSPECIFIED",
+          "colorSchemeSettings": {
+            "automatic": {},
+            "scheme": "automatic"
+          },
+          "heatmapSettings": null,
+          "yaxisSettings": {
+            "left": {
+              "type": "YAXIS_TYPE_LINEAR",
+              "title": "",
+              "min": "0",
+              "max": "",
+              "unitFormat": "UNIT_FORMAT_UNSPECIFIED",
+              "precision": null
+            },
+            "right": {
+              "type": "YAXIS_TYPE_LINEAR",
+              "title": "",
+              "min": "",
+              "max": "",
+              "unitFormat": "UNIT_FORMAT_UNSPECIFIED",
+              "precision": null
+            }
+          },
+          "title": "",
+          "showLabels": false,
+          "tilesSettings": null,
+          "hidePartialData": false,
+          "barChartSettings": null,
+          "fill": "FILL_UNSPECIFIED",
+          "fillOpacity": null,
+          "tableSettings": null
+        },
+        "nameHidingSettings": null,
+        "description": "",
+        "title": "HTTP 5xx Error Rate ",
+        "displayLegend": false,
+        "freeze": "FREEZE_DURATION_UNSPECIFIED",
+        "repeat": null,
+        "thresholds": {
+          "items": [
+            {
+              "color": "#92db00",
+              "id": "2d1ba8c4-bf55-4f40-94e8-169b705afe46"
+            }
+          ],
+          "showMode": "CONSTANT_LINE"
+        },
+        "eventSources": null,
+        "legendSettings": {
+          "sortRules": [],
+          "position": "POSITION_BOTTOM",
+          "truncate": "TRUNCATE_END",
+          "size": null,
+          "list": {
+            "columnsCount": 0
+          },
+          "view": "list"
+        }
+      },
+      "widget": "multiSourceChart"
+    },
+    {
+      "links": [],
+      "position": {
+        "x": "24",
+        "y": "0",
+        "w": "12",
+        "h": "8"
+      },
+      "multiSourceChart": {
+        "targets": [
+          {
+            "dataSourceId": "a50a6da4-3363-4d83-ac65-aef53c29e2d9",
+            "workspaceId": "monso1couethq5nc4ekk",
+            "query": "sum(rate(http_server_requests_seconds_count{namespace=\"app\", uri!~\"/actuator.*\"}[5m]))",
+            "textMode": true,
+            "hidden": false,
+            "name": "Available",
+            "step": "",
+            "type": "prometheus"
+          }
+        ],
+        "dataSources": [
+          {
+            "id": "a50a6da4-3363-4d83-ac65-aef53c29e2d9",
+            "step": "0",
+            "type": "prometheus"
+          }
+        ],
+        "seriesOverrides": [],
+        "overlays": [],
+        "id": "3zg55gt0e",
+        "visualizationSettings": {
+          "type": "VISUALIZATION_TYPE_LINE",
+          "normalize": false,
+          "interpolate": "INTERPOLATE_UNSPECIFIED",
+          "aggregation": "SERIES_AGGREGATION_UNSPECIFIED",
+          "colorSchemeSettings": {
+            "automatic": {},
+            "scheme": "automatic"
+          },
+          "heatmapSettings": null,
+          "yaxisSettings": {
+            "left": {
+              "type": "YAXIS_TYPE_LINEAR",
+              "title": "",
+              "min": "0",
+              "max": "",
+              "unitFormat": "UNIT_FORMAT_UNSPECIFIED",
+              "precision": null
+            },
+            "right": {
+              "type": "YAXIS_TYPE_LINEAR",
+              "title": "",
+              "min": "",
+              "max": "",
+              "unitFormat": "UNIT_FORMAT_UNSPECIFIED",
+              "precision": null
+            }
+          },
+          "title": "",
+          "showLabels": false,
+          "tilesSettings": null,
+          "hidePartialData": false,
+          "barChartSettings": null,
+          "fill": "FILL_UNSPECIFIED",
+          "fillOpacity": null,
+          "tableSettings": null
+        },
+        "nameHidingSettings": null,
+        "description": "",
+        "title": "HTTP RPS",
+        "displayLegend": false,
+        "freeze": "FREEZE_DURATION_UNSPECIFIED",
+        "repeat": null,
+        "thresholds": {
+          "items": [
+            {
+              "color": "#d63232",
+              "value": 500,
+              "_value": "value",
+              "id": "4e0ce7cb-9494-4b69-8c5a-2b6d67093834"
+            },
+            {
+              "color": "#ffb732",
+              "value": 300,
+              "_value": "value",
+              "id": "7c113ad4-33eb-4bc1-8438-c27ffce8b5c5"
+            },
+            {
+              "color": "#92db00",
+              "id": "63177299-2617-4c11-b3eb-730eb259aadf"
+            }
+          ],
+          "showMode": "CONSTANT_LINE"
+        },
+        "eventSources": null,
+        "legendSettings": {
+          "sortRules": [],
+          "position": "POSITION_BOTTOM",
+          "truncate": "TRUNCATE_END",
+          "size": null,
+          "list": {
+            "columnsCount": 0
+          },
+          "view": "list"
+        }
+      },
+      "widget": "multiSourceChart"
+    },
+    {
+      "links": [],
+      "position": {
+        "x": "0",
+        "y": "8",
+        "w": "12",
+        "h": "8"
+      },
+      "multiSourceChart": {
+        "targets": [
+          {
+            "dataSourceId": "a50a6da4-3363-4d83-ac65-aef53c29e2d9",
+            "workspaceId": "monso1couethq5nc4ekk",
+            "query": "sum by (pod) (container_memory_working_set_bytes{namespace=\"app\", container!=\"\"})",
+            "textMode": true,
+            "hidden": false,
+            "name": "A",
+            "step": "",
+            "type": "prometheus"
+          }
+        ],
+        "dataSources": [
+          {
+            "id": "a50a6da4-3363-4d83-ac65-aef53c29e2d9",
+            "step": "0",
+            "type": "prometheus"
+          }
+        ],
+        "seriesOverrides": [],
+        "overlays": [],
+        "id": "8wgoupos3",
+        "visualizationSettings": {
+          "type": "VISUALIZATION_TYPE_UNSPECIFIED",
+          "normalize": false,
+          "interpolate": "INTERPOLATE_UNSPECIFIED",
+          "aggregation": "SERIES_AGGREGATION_UNSPECIFIED",
+          "colorSchemeSettings": {
+            "automatic": {},
+            "scheme": "automatic"
+          },
+          "heatmapSettings": null,
+          "yaxisSettings": {
+            "left": {
+              "type": "YAXIS_TYPE_LINEAR",
+              "title": "",
+              "min": "",
+              "max": "",
+              "unitFormat": "UNIT_FORMAT_UNSPECIFIED",
+              "precision": null
+            },
+            "right": {
+              "type": "YAXIS_TYPE_LINEAR",
+              "title": "",
+              "min": "",
+              "max": "",
+              "unitFormat": "UNIT_FORMAT_UNSPECIFIED",
+              "precision": null
+            }
+          },
+          "title": "",
+          "showLabels": false,
+          "tilesSettings": null,
+          "hidePartialData": false,
+          "barChartSettings": null,
+          "fill": "FILL_UNSPECIFIED",
+          "fillOpacity": null,
+          "tableSettings": null
+        },
+        "nameHidingSettings": null,
+        "description": "",
+        "title": "Pods memory usage (working set)",
+        "displayLegend": false,
+        "freeze": "FREEZE_DURATION_UNSPECIFIED",
+        "repeat": null,
+        "thresholds": {
+          "items": [
+            {
+              "color": "#92db00",
+              "id": "7943cfae-bd4f-45c2-b5fb-e57e3a5b97da"
+            }
+          ],
+          "showMode": "CONSTANT_LINE"
+        },
+        "eventSources": null,
+        "legendSettings": {
+          "sortRules": [],
+          "position": "POSITION_BOTTOM",
+          "truncate": "TRUNCATE_END",
+          "size": null,
+          "list": {
+            "columnsCount": 0
+          },
+          "view": "list"
+        }
+      },
+      "widget": "multiSourceChart"
+    },
+    {
+      "links": [],
+      "position": {
+        "x": "12",
+        "y": "8",
+        "w": "12",
+        "h": "8"
+      },
+      "multiSourceChart": {
+        "targets": [
+          {
+            "dataSourceId": "a50a6da4-3363-4d83-ac65-aef53c29e2d9",
+            "workspaceId": "monso1couethq5nc4ekk",
+            "query": "kube_deployment_status_replicas_available{namespace=\"app\", deployment=\"app-deployment\"}",
+            "textMode": true,
+            "hidden": false,
+            "name": "Available",
+            "step": "",
+            "type": "prometheus"
+          },
+          {
+            "dataSourceId": "a50a6da4-3363-4d83-ac65-aef53c29e2d9",
+            "workspaceId": "monso1couethq5nc4ekk",
+            "query": "kube_deployment_status_replicas_desired{namespace=\"app\", deployment=\"app-deployment\"}",
+            "textMode": false,
+            "hidden": false,
+            "name": "Desired",
+            "step": "",
+            "type": "prometheus"
+          }
+        ],
+        "dataSources": [
+          {
+            "id": "a50a6da4-3363-4d83-ac65-aef53c29e2d9",
+            "step": "0",
+            "type": "prometheus"
+          }
+        ],
+        "seriesOverrides": [],
+        "overlays": [],
+        "id": "vp5p22m6d",
+        "visualizationSettings": {
+          "type": "VISUALIZATION_TYPE_LINE",
+          "normalize": false,
+          "interpolate": "INTERPOLATE_UNSPECIFIED",
+          "aggregation": "SERIES_AGGREGATION_UNSPECIFIED",
+          "colorSchemeSettings": {
+            "automatic": {},
+            "scheme": "automatic"
+          },
+          "heatmapSettings": null,
+          "yaxisSettings": {
+            "left": {
+              "type": "YAXIS_TYPE_LINEAR",
+              "title": "",
+              "min": "0",
+              "max": "",
+              "unitFormat": "UNIT_FORMAT_UNSPECIFIED",
+              "precision": null
+            },
+            "right": {
+              "type": "YAXIS_TYPE_LINEAR",
+              "title": "",
+              "min": "",
+              "max": "",
+              "unitFormat": "UNIT_FORMAT_UNSPECIFIED",
+              "precision": null
+            }
+          },
+          "title": "",
+          "showLabels": false,
+          "tilesSettings": null,
+          "hidePartialData": false,
+          "barChartSettings": null,
+          "fill": "FILL_UNSPECIFIED",
+          "fillOpacity": null,
+          "tableSettings": null
+        },
+        "nameHidingSettings": null,
+        "description": "",
+        "title": "Available replicas",
+        "displayLegend": false,
+        "freeze": "FREEZE_DURATION_UNSPECIFIED",
+        "repeat": null,
+        "thresholds": {
+          "items": [
+            {
+              "color": "#92db00",
+              "id": "43a3345f-7162-4c71-8fa0-79ba075bed6c"
+            }
+          ],
+          "showMode": "CONSTANT_LINE"
+        },
+        "eventSources": null,
+        "legendSettings": {
+          "sortRules": [],
+          "position": "POSITION_BOTTOM",
+          "truncate": "TRUNCATE_END",
+          "size": null,
+          "list": {
+            "columnsCount": 0
+          },
+          "view": "list"
+        }
+      },
+      "widget": "multiSourceChart"
+    },
+    {
+      "links": [],
+      "position": {
+        "x": "24",
+        "y": "8",
+        "w": "12",
+        "h": "8"
+      },
+      "multiSourceChart": {
+        "targets": [
+          {
+            "dataSourceId": "a50a6da4-3363-4d83-ac65-aef53c29e2d9",
+            "workspaceId": "monso1couethq5nc4ekk",
+            "query": "sum(rate(http_server_requests_seconds_sum{namespace=\"app\", uri!~\"/actuator.*\"}[5m])) / sum(rate(http_server_requests_seconds_count{namespace=\"app\", uri!~\"/actuator.*\"}[5m]))",
+            "textMode": true,
+            "hidden": false,
+            "name": "Available",
+            "step": "",
+            "type": "prometheus"
+          }
+        ],
+        "dataSources": [
+          {
+            "id": "a50a6da4-3363-4d83-ac65-aef53c29e2d9",
+            "step": "0",
+            "type": "prometheus"
+          }
+        ],
+        "seriesOverrides": [],
+        "overlays": [],
+        "id": "ezslw6x5d",
+        "visualizationSettings": {
+          "type": "VISUALIZATION_TYPE_LINE",
+          "normalize": false,
+          "interpolate": "INTERPOLATE_UNSPECIFIED",
+          "aggregation": "SERIES_AGGREGATION_UNSPECIFIED",
+          "colorSchemeSettings": {
+            "automatic": {},
+            "scheme": "automatic"
+          },
+          "heatmapSettings": null,
+          "yaxisSettings": {
+            "left": {
+              "type": "YAXIS_TYPE_LINEAR",
+              "title": "",
+              "min": "0",
+              "max": "",
+              "unitFormat": "UNIT_FORMAT_UNSPECIFIED",
+              "precision": null
+            },
+            "right": {
+              "type": "YAXIS_TYPE_LINEAR",
+              "title": "",
+              "min": "",
+              "max": "",
+              "unitFormat": "UNIT_FORMAT_UNSPECIFIED",
+              "precision": null
+            }
+          },
+          "title": "",
+          "showLabels": false,
+          "tilesSettings": null,
+          "hidePartialData": false,
+          "barChartSettings": null,
+          "fill": "FILL_UNSPECIFIED",
+          "fillOpacity": null,
+          "tableSettings": null
+        },
+        "nameHidingSettings": null,
+        "description": "",
+        "title": "Average HTTP Request Duration",
+        "displayLegend": false,
+        "freeze": "FREEZE_DURATION_UNSPECIFIED",
+        "repeat": null,
+        "thresholds": {
+          "items": [
+            {
+              "color": "#92db00",
+              "id": "03c21f35-6bd7-40ef-9b1b-df58c0efd6de"
+            }
+          ],
+          "showMode": "CONSTANT_LINE"
+        },
+        "eventSources": null,
+        "legendSettings": {
+          "sortRules": [],
+          "position": "POSITION_BOTTOM",
+          "truncate": "TRUNCATE_END",
+          "size": null,
+          "list": {
+            "columnsCount": 0
+          },
+          "view": "list"
+        }
+      },
+      "widget": "multiSourceChart"
+    },
+    {
+      "links": [],
+      "position": {
+        "x": "0",
+        "y": "16",
+        "w": "12",
+        "h": "8"
+      },
+      "multiSourceChart": {
+        "targets": [
+          {
+            "dataSourceId": "a50a6da4-3363-4d83-ac65-aef53c29e2d9",
+            "workspaceId": "monso1couethq5nc4ekk",
+            "query": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{namespace=\"app\", uri!~\"/actuator.*\"}[5m])))",
+            "textMode": true,
+            "hidden": false,
+            "name": "Available",
+            "step": "",
+            "type": "prometheus"
+          }
+        ],
+        "dataSources": [
+          {
+            "id": "a50a6da4-3363-4d83-ac65-aef53c29e2d9",
+            "step": "0",
+            "type": "prometheus"
+          }
+        ],
+        "seriesOverrides": [],
+        "overlays": [],
+        "id": "t2t4u5tjb",
+        "visualizationSettings": {
+          "type": "VISUALIZATION_TYPE_LINE",
+          "normalize": false,
+          "interpolate": "INTERPOLATE_UNSPECIFIED",
+          "aggregation": "SERIES_AGGREGATION_UNSPECIFIED",
+          "colorSchemeSettings": {
+            "automatic": {},
+            "scheme": "automatic"
+          },
+          "heatmapSettings": null,
+          "yaxisSettings": {
+            "left": {
+              "type": "YAXIS_TYPE_LINEAR",
+              "title": "",
+              "min": "0",
+              "max": "",
+              "unitFormat": "UNIT_FORMAT_UNSPECIFIED",
+              "precision": null
+            },
+            "right": {
+              "type": "YAXIS_TYPE_LINEAR",
+              "title": "",
+              "min": "",
+              "max": "",
+              "unitFormat": "UNIT_FORMAT_UNSPECIFIED",
+              "precision": null
+            }
+          },
+          "title": "",
+          "showLabels": false,
+          "tilesSettings": null,
+          "hidePartialData": false,
+          "barChartSettings": null,
+          "fill": "FILL_UNSPECIFIED",
+          "fillOpacity": null,
+          "tableSettings": null
+        },
+        "nameHidingSettings": null,
+        "description": "",
+        "title": "95th Percentile HTTP Request Duration ",
+        "displayLegend": false,
+        "freeze": "FREEZE_DURATION_UNSPECIFIED",
+        "repeat": null,
+        "thresholds": {
+          "items": [
+            {
+              "color": "#92db00",
+              "id": "ac47a8fd-b226-41f7-9dee-b1d1445a3ad9"
+            }
+          ],
+          "showMode": "CONSTANT_LINE"
+        },
+        "eventSources": null,
+        "legendSettings": {
+          "sortRules": [],
+          "position": "POSITION_BOTTOM",
+          "truncate": "TRUNCATE_END",
+          "size": null,
+          "list": {
+            "columnsCount": 0
+          },
+          "view": "list"
+        }
+      },
+      "widget": "multiSourceChart"
+    },
+    {
+      "links": [],
+      "position": {
+        "x": "12",
+        "y": "16",
+        "w": "12",
+        "h": "8"
+      },
+      "multiSourceChart": {
+        "targets": [
+          {
+            "dataSourceId": "a50a6da4-3363-4d83-ac65-aef53c29e2d9",
+            "workspaceId": "monso1couethq5nc4ekk",
+            "query": "sum by (pod) (increase(kube_pod_container_status_restarts_total{namespace=\"app\"}[15m]))",
+            "textMode": true,
+            "hidden": false,
+            "name": "A",
+            "step": "",
+            "type": "prometheus"
+          }
+        ],
+        "dataSources": [
+          {
+            "id": "a50a6da4-3363-4d83-ac65-aef53c29e2d9",
+            "step": "0",
+            "type": "prometheus"
+          }
+        ],
+        "seriesOverrides": [],
+        "overlays": [],
+        "id": "zf4l4cekl",
+        "visualizationSettings": {
+          "type": "VISUALIZATION_TYPE_UNSPECIFIED",
+          "normalize": false,
+          "interpolate": "INTERPOLATE_UNSPECIFIED",
+          "aggregation": "SERIES_AGGREGATION_UNSPECIFIED",
+          "colorSchemeSettings": {
+            "automatic": {},
+            "scheme": "automatic"
+          },
+          "heatmapSettings": null,
+          "yaxisSettings": {
+            "left": {
+              "type": "YAXIS_TYPE_LINEAR",
+              "title": "",
+              "min": "0",
+              "max": "",
+              "unitFormat": "UNIT_FORMAT_UNSPECIFIED",
+              "precision": null
+            },
+            "right": {
+              "type": "YAXIS_TYPE_LINEAR",
+              "title": "",
+              "min": "",
+              "max": "",
+              "unitFormat": "UNIT_FORMAT_UNSPECIFIED",
+              "precision": null
+            }
+          },
+          "title": "",
+          "showLabels": false,
+          "tilesSettings": null,
+          "hidePartialData": false,
+          "barChartSettings": null,
+          "fill": "FILL_UNSPECIFIED",
+          "fillOpacity": null,
+          "tableSettings": null
+        },
+        "nameHidingSettings": null,
+        "description": "",
+        "title": "Pod Restarts",
+        "displayLegend": false,
+        "freeze": "FREEZE_DURATION_UNSPECIFIED",
+        "repeat": null,
+        "thresholds": {
+          "items": [
+            {
+              "color": "#92db00",
+              "id": "4b409caf-41ce-4479-8bc8-b07ae64102c3"
+            }
+          ],
+          "showMode": "CONSTANT_LINE"
+        },
+        "eventSources": null,
+        "legendSettings": {
+          "sortRules": [],
+          "position": "POSITION_BOTTOM",
+          "truncate": "TRUNCATE_END",
+          "size": null,
+          "list": {
+            "columnsCount": 0
+          },
+          "view": "list"
+        }
+      },
+      "widget": "multiSourceChart"
+    }
+  ],
+  "links": [],
+  "overlays": [],
+  "annotationsSettings": null,
+  "presetItems": []
+}

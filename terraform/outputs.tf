@@ -26,10 +26,21 @@ output "db_connection_string" {
   sensitive   = true
 }
 
-output "lockbox_secret_id" {
+output "lockbox_app_secret_id" {
   value       = yandex_lockbox_secret.app_secret.id
   description = "ID секрета Lockbox с параметрами приложения"
 }
+
+output "lockbox_monitoring_secret_id" {
+  value       = yandex_lockbox_secret.monitoring_secret.id
+  description = "ID секрета Lockbox с ключом Prometheus remote write"
+}
+
+output "lockbox_logging_secret_id" {
+  value       = yandex_lockbox_secret.logging_secret.id
+  description = "ID секрета Lockbox с ключом доставки логов"
+}
+
 
 output "s3_bucket" {
   value       = yandex_storage_bucket.app_bucket.bucket

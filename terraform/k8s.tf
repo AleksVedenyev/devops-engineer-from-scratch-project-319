@@ -41,6 +41,10 @@ resource "yandex_kubernetes_node_group" "worker_node" {
       size = 2
     }
   }
+  deploy_policy {
+    max_expansion   = 1
+    max_unavailable = 0
+  }
   instance_template {
     platform_id = "standard-v3"
 
@@ -53,11 +57,6 @@ resource "yandex_kubernetes_node_group" "worker_node" {
     boot_disk {
       type = "network-ssd"
       size = 30
-    }
-
-    deploy_policy {
-      max_expansion   = 1
-      max_unavailable = 0
     }
 
     network_interface {
