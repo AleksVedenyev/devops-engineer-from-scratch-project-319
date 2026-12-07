@@ -1,0 +1,17 @@
+{{- if .Values.serviceMonitor.enabled -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "bulletin-board.fullname" . }}-metrics
+  labels:
+    {{- include "bulletin-board.labels" . | nindent 4 }}
+    component: {{ .Values.metricsService.componentLabel }} 
+spec:
+  type: {{ .Values.metricsService.type }}
+  ports:
+    - name: {{ .Values.metricsService.portName }}
+      port: {{ .Values.metricsService.port }}
+      targetPort: {{ .Values.metricsService.targetPort }}
+  selector:
+    {{- include "bulletin-board.selectorLabels" . | nindent 4 }}
+{{- end }}

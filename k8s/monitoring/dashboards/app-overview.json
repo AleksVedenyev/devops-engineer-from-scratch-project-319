@@ -420,7 +420,7 @@
           {
             "dataSourceId": "a50a6da4-3363-4d83-ac65-aef53c29e2d9",
             "workspaceId": "monso1couethq5nc4ekk",
-            "query": "kube_deployment_status_replicas_available{namespace=\"app\", deployment=\"app-deployment\"}",
+            "query": "kube_deployment_status_replicas_available{namespace=\"app\", deployment=\"prod-app-bulletin-board\"}",
             "textMode": true,
             "hidden": false,
             "name": "Available",
@@ -430,7 +430,7 @@
           {
             "dataSourceId": "a50a6da4-3363-4d83-ac65-aef53c29e2d9",
             "workspaceId": "monso1couethq5nc4ekk",
-            "query": "kube_deployment_status_replicas_desired{namespace=\"app\", deployment=\"app-deployment\"}",
+            "query": "kube_deployment_status_replicas_desired{namespace=\"app\", deployment=\"prod-app-bulletin-board\"}",
             "textMode": false,
             "hidden": false,
             "name": "Desired",

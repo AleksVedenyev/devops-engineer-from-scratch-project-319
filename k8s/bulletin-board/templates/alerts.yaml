@@ -1,0 +1,63 @@
+{{- if .Values.serviceMonitor.enabled -}}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "bulletin-board.fullname" . }}-rules
+  namespace: {{ .Values.alerts.metadata.namespace }}
+  labels:
+    {{- include "bulletin-board.labels" . | nindent 4 }}
+    release: {{ .Values.prometheusOperator.releaseName | quote }} 
+spec:
+  groups:
+    - name: {{ include "bulletin-board.fullname" . }}-rules
+      rules:
+        - alert: AppHigh5xxRate
+          expr: |
+            sum(rate(http_server_requests_seconds_count{namespace="{{ .Release.Namespace }}", status=~"5.."}[5m]))
+            /
+            sum(rate(http_server_requests_seconds_count{namespace="{{ .Release.Namespace }}"}[5m])) > 0.05
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Доля 5xx выше 5%"
+            description: "Более 5% запросов к приложению завершаются ошибкой 5xx в течение 5 минут"
+
+        - alert: AppHighLatency
+          expr: |
+            sum(rate(http_server_requests_seconds_sum{namespace="{{ .Release.Namespace }}", uri!~"/actuator.*"}[5m]))
+            /
+            sum(rate(http_server_requests_seconds_count{namespace="{{ .Release.Namespace }}", uri!~"/actuator.*"}[5m])) > 1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Средняя latency выше 1 с"
+            description: "Средняя latency приложения превышает 1 секунду в течение 5 минут"
+
+        - alert: AppPodRestarting
+          expr: increase(kube_pod_container_status_restarts_total{namespace="{{ .Release.Namespace }}"}[15m]) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: "Под {{ `{{ $labels.pod }}` }} перезапускался"
+            description: "Контейнер {{ `{{ $labels.container }}` }} в поде {{ `{{ $labels.pod }}` }} перезапустился за последние 15 минут"
+
+        - alert: AppReplicasUnavailable
+          expr: kube_deployment_status_replicas_available{namespace="{{ .Release.Namespace }}", deployment="{{ include "bulletin-board.fullname" . }}"} < {{ .Values.alerts.appReplicasUnavailable }}
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Доступно меньше 2 реплик"
+            description: "Доступных реплик {{ include "bulletin-board.fullname" . }} меньше минимума (2) в течение 5 минут"
+
+        - alert: AppMetricsTargetDown
+          expr: up{namespace="{{ .Release.Namespace }}", service="{{ include "bulletin-board.fullname" . }}-metrics"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Метрики приложения недоступны"
+            description: "Prometheus не может собрать метрики с {{ `{{ $labels.pod }}` }}"
+{{- end }}
