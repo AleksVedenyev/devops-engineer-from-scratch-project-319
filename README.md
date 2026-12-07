@@ -9,7 +9,7 @@
 Terraform-конфигурация для приложения. Создаёт:
 
 - **VPC**: сеть, три подсети (мастер, ноды, PostgreSQL), NAT-шлюз, таблицу маршрутизации и security group;
-- **Managed Kubernetes**: кластер и группу из одной worker-ноды, сервисные аккаунты для кластера и нод;
+- **Managed Kubernetes**: кластер и группу из двух worker-нод, сервисные аккаунты для кластера и нод;
 - **Managed PostgreSQL**: кластер из одного хоста без публичного IP, база и пользователь;
 - **Object Storage**: bucket для приложения, сервисный аккаунт и статический ключ доступа;
 - **Lockbox**: секрет с параметрами приложения (БД и S3).
@@ -21,10 +21,9 @@ Terraform-конфигурация для приложения. Создаёт:
 - Linux, macOS или Windows с WSL2
 - [Terraform](https://developer.hashicorp.com/terraform/install) **>= 1.11** (нужна опция `use_lockfile` в S3-бэкенде)
 - [Yandex Cloud CLI (`yc`)](https://yandex.cloud/ru/docs/cli/quickstart#install)
-- [Helm](https://helm.sh/docs/intro/install/) >= 3.8.0 (нужна поддержка `oci://`) для установки Prometheus Operator и Fluent Bit
+- [Helm](https://helm.sh/docs/intro/install/) >= 3.8.0 (нужна поддержка `oci://`) для деплоя приложения (Helm-чарт), установки Prometheus Operator и Fluent Bit
 - `make`
 - `kubectl` для работы с кластером после создания
-- `envsubst` (входит в пакет `gettext`) для подстановки значений в шаблоны манифестов
 - Аккаунт в Yandex Cloud с созданными облаком и каталогом и правами на создание ресурсов (`admin` на каталог либо набор ролей на сеть, Kubernetes, PostgreSQL, Object Storage, Lockbox и IAM)
 
 > Если `registry.terraform.io` недоступен, используйте [зеркало Яндекса](https://yandex.cloud/ru/blog/posts/2022/03/terraform-and-packer). Создайте файл `~/.terraformrc`:
@@ -136,8 +135,11 @@ export YC_TOKEN=$(yc iam create-token --impersonate-service-account-id <tf-sa-id
 | `make output` | Вывод значений outputs |
 | `make destroy` | Удаление всей инфраструктуры |
 | `make prometheus-install` | Установка Prometheus Operator (Helm) с записью метрик в Monium |
-| `make monitoring-deploy` | Service и ServiceMonitor для метрик приложения, правила алертов |
 | `make logging-install` | Установка Fluent Bit для отправки логов подов в Monium Logs |
+| `make lint` | Проверка Helm-чарта приложения (`helm lint`) |
+| `make template` | Рендер манифестов чарта без установки (`helm template`) |
+| `make helm-deploy` | Деплой приложения: значения из Lockbox и Terraform передаются в `helm upgrade --install` |
+| `make uninstall` | Удаление релиза приложения (`helm uninstall`) |
 
 Типичный порядок:
 
@@ -236,74 +238,142 @@ yc lockbox payload get \
 | `monitoring-secret` | `MONITORING_API_KEY` | Prometheus пишет метрики в workspace Monium |
 | `logging-secret` | `LOGGING_API_KEY` | Fluent Bit пишет логи в Monium Logs |
 
-## Деплой приложения в Kubernetes
+## Деплой приложения в Kubernetes (Helm)
 
-Манифесты лежат в каталоге `k8s/`:
+Приложение упаковано в Helm-чарт [`k8s/bulletin-board/`](k8s/bulletin-board/) и выкатывается одним релизом `prod-app` в namespace `app` (namespace создаётся при установке). То, что зависит от инфраструктуры (строка подключения к БД, имя бакета, пароли и ключи), подставляется при деплое из Lockbox и outputs Terraform.
 
-Значения для ConfigMap и Secret в репозитории не хранятся. Шаблоны `*.tpl` содержат плейсхолдеры `${...}`, а реальные значения берутся из Lockbox и outputs Terraform в момент деплоя, подставляются через `envsubst` и передаются в `kubectl apply` через pipe, на диск результат не пишется. Из-за расширения `.tpl` команда `kubectl apply -f k8s/` шаблоны не применит, используйте `make`-цели ниже.
+Образ приложения: `aleksved/project-devops-deploy` (Docker Hub). Тег зафиксирован в `values.yaml` (`image.tag`, хеш коммита), поэтому разные ревизии релиза запускают разные версии образа и откат действительно меняет версию приложения.
 
-Образ приложения: `aleksved/project-devops-deploy:latest` (Docker Hub).
+
+| Шаблон | Ресурс |
+|--------|--------|
+| `deployment.yaml` | Deployment приложения |
+| `service.yaml` | Service типа LoadBalancer: внешний IP, порт 80 → порт 8080 приложения |
+| `service-metrics.yaml` | Service типа ClusterIP на служебный порт 9090 (метрики и пробы); наружу не публикуется |
+| `config.yaml.tpl` | ConfigMap с несекретными параметрами приложения |
+| `secret.yaml.tpl` | Secret с паролем БД и ключами S3 |
+| `hpa.yaml` | HorizontalPodAutoscaler (2–3 реплики по CPU и памяти) |
+| `pdb.yaml` | PodDisruptionBudget (минимум 1 доступный под) |
+| `service-monitor.yaml` | ServiceMonitor: Prometheus скрейпит Service метрик |
+| `alerts.yaml` | PrometheusRule с правилами алертов |
+
+Ingress не используется: приложение одно, домена и HTTPS нет, поэтому трафик принимает Service типа LoadBalancer. Шаблон оставлен выключенным (`ingress.enabled: false`). Чтобы Ingress заработал, нужен ещё ingress-controller (например, `ingress-nginx`), в проект он не входит.
+
+Включение необязательных ресурсов:
+
+| Параметр | Что включает |
+|----------|--------------|
+| `autoscaling.enabled` | HPA |
+| `podDisruptionBudget.enabled` | PDB |
+| `serviceMonitor.enabled` | Service метрик, ServiceMonitor и PrometheusRule |
+| `ingress.enabled` | Ingress |
+
+### Основные параметры `values.yaml`
+
+| Параметр | Значение по умолчанию | Описание |
+|----------|-----------------------|----------|
+| `replicaCount` | `2` | Число реплик |
+| `image.repository`, `image.tag` | `aleksved/project-devops-deploy`, хеш коммита | Образ приложения |
+| `service.type`, `service.port` | `LoadBalancer`, `80` | Публикация приложения наружу |
+| `metricsService.port` | `9090` | Служебный порт метрик |
+| `autoscaling.*` | включён, 2–3 реплики, CPU и память 80% | Параметры HPA |
+| `podDisruptionBudget.minAvailable` | `1` | Минимум доступных подов при обслуживании нод |
+| `serviceMonitor.path`, `serviceMonitor.interval` | `/actuator/prometheus`, `30s` | Путь и период скрейпа |
+| `prometheusOperator.releaseName` | `prometheus` | Значение метки `release`, по которой Prometheus находит ServiceMonitor и PrometheusRule |
+| `resources` | requests 200m / 512Mi, limits 500m / 768Mi | Ресурсы пода |
+| `configMap.*` | пустые для БД и бакета | Несекретные параметры приложения |
+| `lockboxSecret.*` | пустые | Пароль БД и ключи S3 |
+
+Значения для БД, бакета и секретов в `values.yaml` пустые намеренно: реальные данные в репозиторий не попадают.
 
 ### Предварительные условия
 
 1. Инфраструктура создана (`make apply`).
 2. Получен kubeconfig (см. раздел «Доступ к кластеру Kubernetes»).
 3. У пользователя есть право читать секрет Lockbox (например, роль `lockbox.payloadViewer`).
+4. Установлен Prometheus Operator (`make prometheus-install`): чарт создаёт ServiceMonitor и PrometheusRule, а их CRD ставит Prometheus Operator. Без него установка чарта завершится ошибкой. Если мониторинг не нужен, отключите его: `--set serviceMonitor.enabled=false`.
 
 ### Деплой
 
 ```bash
-make k8s-deploy
+make lint          # проверка чарта
+make template      # просмотр отрендеренных манифестов (значения БД и секретов пустые)
+make helm-deploy   # установка или обновление релиза
 ```
 
-Цель последовательно выполняет:
+### Переопределение values
 
-1. `kubectl apply -f k8s/app-namespace.yml`: создаёт namespace `app`;
-2. `make configmap`: формирует ConfigMap из шаблона и применяет его;
-3. `make secret`: формирует Secret из шаблона и применяет его;
-4. `kubectl apply -f k8s/app-deployment.yml` и `kubectl apply -f k8s/app-service.yml`;
-5. `kubectl rollout status deployment/app-deployment`: ждёт, пока поды станут Ready.
+Порядок приоритета, от низшего к высшему:
 
-Порядок важен: ConfigMap и Secret должны существовать до того, как поды Deployment попытаются их подключить.
+1. `values.yaml` чарта: значения по умолчанию;
+2. файлы `-f <file>`: если их несколько, применяются слева направо, последний перекрывает предыдущие;
+3. `--set` и `--set-string`: самый высокий приоритет, при совпадении ключей побеждает значение правее.
 
-| Команда | Что делает |
-|---------|-----------|
-| `make k8s-deploy` | Полный выкат: namespace, ConfigMap, Secret, Deployment, Service |
-| `make configmap` | Применить только ConfigMap (значения из Lockbox и outputs Terraform) |
-| `make secret` | Применить только Secret (значения из Lockbox) |
-| `make rollout` | Перезапустить Deployment по стратегии RollingUpdate |
-| `make port-forward` | Временный доступ к приложению: `localhost:8080` |
+В проекте работают первый и третий уровни: `values.yaml` и `--set`, которые собирает `make helm-deploy`.
 
 ### Проверка
 
 ```bash
-# поды в состоянии Running и Ready 1/1
-kubectl -n app get pods
+# релиз и его состояние
+helm list -n <namespace>
+helm status prod-app -n <namespace>
 
-# ожидание завершения выката
-kubectl -n app rollout status deployment/app-deployment
+# поды в состоянии Running и Ready 1/1
+kubectl -n <namespace> get pods
+
+# внешний адрес приложения: колонка EXTERNAL-IP у Service типа LoadBalancer
+kubectl -n <namespace> get svc
+
+# приложение открывается по http://<EXTERNAL-IP>
+curl -I http://<EXTERNAL-IP>
 
 # логи приложения
-kubectl -n app logs deployment/app-deployment
+kubectl -n <namespace> logs deployment/prod-app-bulletin-board
 
-# временный доступ к приложению с рабочей машины (команда работает, пока не нажать Ctrl+C)
-make port-forward
-# в браузере http://localhost:8080 или в другом терминале:
-curl -I http://localhost:8080
+# временный доступ к приложению с рабочей машины (до Ctrl+C), http://localhost:8080
+kubectl -n <namespace> port-forward deployment/prod-app-bulletin-board 8080:8080
 ```
 
 Состояние приложения на служебном порту (его пробы используют readiness и liveness):
 
 ```bash
-kubectl -n app port-forward deployment/app-deployment 9090:9090
+kubectl -n <namespace> port-forward deployment/prod-app-bulletin-board 9090:9090
 # в другом терминале:
 curl http://localhost:9090/actuator/health
 ```
 
 ### Обновление
 
-- **Новый образ.** Для тега `latest` по умолчанию действует `imagePullPolicy: Always`, поэтому `make rollout` перезапускает поды и они скачивают свежий образ.
-- **Изменение конфигурации.** Поды читают ConfigMap и Secret через `envFrom` при старте, поэтому после `make configmap` или `make secret` нужен `make rollout`.
+- **Новая версия образа.** Измените `image.tag` в `values.yaml` и выполните `make helm-deploy`.
+- **Изменение конфигурации.** Измените значение в `values.yaml` (или в источнике: Lockbox, Terraform) и выполните `make helm-deploy`. В pod template чарта есть аннотации `checksum/config` и `checksum/secret`: при изменении ConfigMap или Secret они меняются, и поды перезапускаются автоматически.
+- **Принудительный перезапуск без изменений:** `kubectl -n app rollout restart deployment/prod-app-bulletin-board`.
+
+### История релизов и откат
+
+Каждый `helm upgrade` создаёт новую ревизию релиза.
+
+```bash
+# список ревизий со статусом (в колонке REVISION номер ревизии)
+helm history prod-app -n <namespace>
+
+# откат на выбранную ревизию
+helm rollback <release_name> <REVISION> -n <namespace> --wait
+```
+
+Что важно знать:
+
+- откат не изменяет файлы в репозитории: Helm возвращает манифесты и значения выбранной ревизии, а откат сам оформляется как новая ревизия;
+- команда `helm rollback` требует номер ревизии, поэтому в `Makefile` для неё нет отдельной цели: номер каждый раз определяется по `helm history`;
+- версия образа определяется тегом, поэтому откат работает, когда в ревизиях указаны разные теги;
+- после отката проверьте `kubectl -n app rollout status deployment/prod-app-bulletin-board`.
+
+### Удаление
+
+```bash
+make uninstall
+```
+
+Цель удаляет релиз `prod-app` и все его ресурсы. Namespace `app` остаётся: Helm не удаляет namespace, созданный через `--create-namespace`.
 
 ## Мониторинг и логирование (Yandex Monium)
 
@@ -319,8 +389,8 @@ curl http://localhost:9090/actuator/health
 | Секреты с ключами в Lockbox | Terraform | `terraform/lockbox.tf` |
 | Prometheus workspace | **вручную** в Monium (один раз) | ID в переменной `PROM_WORKSPACEID` в `Makefile` |
 | Prometheus Operator (Helm) | `make prometheus-install` | `k8s/monitoring/prometheus-values.yml` |
-| Service и ServiceMonitor приложения | `make monitoring-deploy` | `k8s/app-metrics-service.yml`, `k8s/app-servicemonitor.yml` |
-| Правила алертов | `make monitoring-deploy` | `k8s/app-alerts.yml` |
+| Service метрик и ServiceMonitor приложения | `make helm-deploy` (Helm-чарт приложения) | `k8s/bulletin-board/templates/service-metrics.yaml`, `service-monitor.yaml` |
+| Правила алертов | `make helm-deploy` (Helm-чарт приложения) | `k8s/bulletin-board/templates/alerts.yaml` |
 | Fluent Bit (Helm) | `make logging-install` | переменные `FLUENT_*` в `Makefile` |
 | Конфигурация Alertmanager | **вручную** в UI Monium | `k8s/monitoring/alert-configuration.yml` |
 | Дашборд | **вручную** в UI Monium | `k8s/monitoring/dashboards/app-overview.json` |
@@ -330,7 +400,7 @@ Workspace, конфигурация Alertmanager и дашборд в проек
 ### Предварительные условия
 
 1. Инфраструктура создана (`make apply`): вместе с ней появляются сервисные аккаунты, API-ключи и секреты Lockbox.
-2. Приложение развернуто (`make k8s-deploy`), kubeconfig получен.
+2. Получен kubeconfig. Приложение разворачивается через `make helm-deploy` после `make prometheus-install` (порядок описан ниже).
 3. У пользователя есть право читать секреты Lockbox (`lockbox.payloadViewer`).
 4. В Monium создан workspace для Prometheus: **Monium → Managed Service for Prometheus → Создать workspace**. Его ID укажите в `PROM_WORKSPACEID` в `Makefile`.
 5. В Monium создан канал уведомлений (в нашем случае e-mail с именем `Email_notification`). Это имя используется в конфигурации Alertmanager.
@@ -339,10 +409,10 @@ Workspace, конфигурация Alertmanager и дашборд в проек
 
 ```bash
 make prometheus-install
-make monitoring-deploy
+make helm-deploy
 ```
 
-Порядок важен: CRD для ServiceMonitor и PrometheusRule создаёт Helm-чарт, поэтому `monitoring-deploy` запускается после `prometheus-install`.
+Порядок важен: CRD для ServiceMonitor и PrometheusRule создаёт Helm-чарт Prometheus Operator, поэтому `helm-deploy` запускается после `prometheus-install`. Правила алертов создаются в namespace `prometheus-operator-space`, который тоже появляется при установке Prometheus.
 
 `make prometheus-install`:
 
@@ -350,11 +420,11 @@ make monitoring-deploy
 - ставит Yandex-версию `kube-prometheus-stack` релизом `prometheus` в namespace `prometheus-operator-space` (не в `default`);
 - применяет `k8s/monitoring/prometheus-values.yml`: Grafana отключена (дашборды в Monium), отключён скрейп etcd, scheduler, controller-manager и kube-proxy (в Managed Kubernetes они недоступны), Prometheus подхватывает ServiceMonitor и PrometheusRule с любыми labels, локальное хранение 6 часов (основное хранилище Monium).
 
-`make monitoring-deploy` применяет:
+Чарт приложения (`make helm-deploy`) при `serviceMonitor.enabled: true` создаёт:
 
-- `app-metrics-service.yml`: Service типа ClusterIP на служебный порт приложения 9090. Эндпоинт `/actuator/prometheus` доступен только внутри кластера;
-- `app-servicemonitor.yml`: ServiceMonitor, который говорит Prometheus скрейпить этот Service каждые 30 секунд;
-- `app-alerts.yml`: правила алертов (см. ниже).
+- `service-metrics.yaml`: Service типа ClusterIP на служебный порт приложения 9090. Эндпоинт `/actuator/prometheus` доступен только внутри кластера;
+- `service-monitor.yaml`: ServiceMonitor, который говорит Prometheus скрейпить этот Service каждые 30 секунд (параметры `serviceMonitor.path` и `serviceMonitor.interval`). Prometheus находит его по метке `release: prometheus` (параметр `prometheusOperator.releaseName`);
+- `alerts.yaml`: правила алертов (см. ниже).
 
 Какие метрики собираются:
 
@@ -402,7 +472,7 @@ project = folder__<folder-id>, cluster = default, service = app
 
 ### 3. Алерты
 
-Правила описаны в `k8s/app-alerts.yml` (PrometheusRule) и применяются через `make monitoring-deploy`:
+Правила описаны в `k8s/bulletin-board/templates/alerts.yaml` (PrometheusRule) и разворачиваются вместе с чартом приложения (`make helm-deploy`):
 
 | Алерт | Условие | Severity |
 |-------|---------|----------|
@@ -410,7 +480,7 @@ project = folder__<folder-id>, cluster = default, service = app
 | `AppHighLatency` | средняя latency больше 1 с в течение 5 минут | warning |
 | `AppPodRestarting` | контейнер перезапускался за последние 15 минут | warning |
 | `AppReplicasUnavailable` | доступно меньше 2 реплик в течение 5 минут | critical |
-| `AppMetricaTargetDown` | Prometheus не может собрать метрики приложения в течение 2 минут | critical |
+| `AppMetricsTargetDown` | Prometheus не может собрать метрики приложения в течение 2 минут | critical |
 
 Правила попадают в workspace и видны во вкладке управления правилами.
 
@@ -433,7 +503,7 @@ Alertmanager работает в Monium, и конфигурация загру�
 
 ### 4. Дашборд (вручную)
 
-Дашборды создан в UI Monium, а их описание в формате JSON сохранено в репозитории: `k8s/monitoring/dashboards/app-overview.json и nodes-overview.json`. Terraform-ресурс `yandex_monitoring_dashboard` для этого не подходит: после импорта в нём остаются только позиции виджетов без графиков.
+Дашборды созданы в UI Monium, а их описание в формате JSON сохранено в репозитории: `k8s/monitoring/dashboards/app-overview.json и nodes-overview.json`. Terraform-ресурс `yandex_monitoring_dashboard` для этого не подходит: после импорта в нём остаются только позиции виджетов без графиков.
 
 **Как воссоздать дашборд из репозитория:**
 
@@ -447,7 +517,7 @@ Alertmanager работает в Monium, и конфигурация загру�
 
 ### Удаление
 
-`make destroy` удаляет сервисные аккаунты, ключи, секреты, кластеры и всю инфораструктуру, которая была создана через Terraform.
+`make destroy` удаляет сервисные аккаунты, ключи, секреты, кластеры и всю инфраструктуру, которая была создана через Terraform.
 
 Вручную в Monium удаляются: workspace Prometheus, дашборд и канал уведомлений.
 
@@ -460,4 +530,4 @@ Alertmanager работает в Monium, и конфигурация загру�
 - Сервисному аккаунту нод роли не назначены: образы для приложения берутся из публичного Docker Hub, а не из Yandex Container Registry.
 - API-ключи для метрик и логов выданы отдельным сервисным аккаунтам с минимальными правами (запись метрик и запись логов), хранятся в Lockbox и в репозиторий не попадают. Helm сохраняет значения релиза в Secret кластера, поэтому доступ к namespace `prometheus-operator-space` и `fluent-bit-monium` должен быть ограничен.
 - Служебный порт приложения (9090, `/actuator`) наружу не публикуется: метрики скрейпятся через отдельный Service типа ClusterIP.
-- Секретные значения для Kubernetes в репозитории не хранятся: Secret формируется из Lockbox в момент деплоя. Внутри кластера Secret хранится в base64 (это не шифрование), поэтому доступ к namespace `app` должен быть ограничен.
+- Секретные значения для Kubernetes в репозитории не хранятся: в `values.yaml` для них пустые значения, а `make helm-deploy` берёт их из Lockbox и передаёт через `--set`. Helm сохраняет значения и манифесты релиза в Secret `sh.helm.release.v1.*` в namespace, а сам Secret приложения лежит в кластере в base64 (это не шифрование). Поэтому пароли можно прочитать через `helm get values prod-app -n app`, историю релизов и Secret, и доступ к namespace должен быть ограничен. Пока `make helm-deploy` работает, значения также видны в списке процессов на рабочей машине.
