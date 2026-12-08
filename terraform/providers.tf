@@ -6,3 +6,6 @@ provider "yandex" {
 
 provider "random" {
 }
+
+provider "local" {
+}

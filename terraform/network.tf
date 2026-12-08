@@ -139,10 +139,11 @@ resource "yandex_vpc_security_group" "k8s-cluster-traffic" {
     protocol       = "TCP"
     v4_cidr_blocks = [local.anywhere_cidr]
   }
-  egress {
-    description    = "Правило для исходящего трафика, разрешающее передачу трафика между мастером и подами metric-server."
-    port           = 4443
-    protocol       = "TCP"
+    egress {
+    description    = "Правило для исходящего трафика, разрешающее передачу трафика между мастером и подами узлов."
+    from_port      = 0
+    to_port        = 65535
+    protocol       = "ANY"
     v4_cidr_blocks = [local.k8s_pod_cidr]
   }
   egress {
