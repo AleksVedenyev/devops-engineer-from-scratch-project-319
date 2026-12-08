@@ -138,7 +138,8 @@ export YC_TOKEN=$(yc iam create-token --impersonate-service-account-id <tf-sa-id
 | `make logging-install` | Установка Fluent Bit для отправки логов подов в Monium Logs |
 | `make lint` | Проверка Helm-чарта приложения (`helm lint`) |
 | `make template` | Рендер манифестов чарта без установки (`helm template`) |
-| `make helm-deploy` | Деплой приложения: значения из Lockbox и Terraform передаются в `helm upgrade --install` |
+| `make eso-install` | Установка External Secrets Operator (Helm) и применение `ClusterSecretStore` из `k8s/eso/secret-store.yaml` |
+| `make helm-deploy` | Деплой приложения: имя бакета и ID секрета Lockbox из Terraform передаются в `helm upgrade --install` |
 | `make uninstall` | Удаление релиза приложения (`helm uninstall`) |
 
 Типичный порядок:
@@ -238,9 +239,81 @@ yc lockbox payload get \
 | `monitoring-secret` | `MONITORING_API_KEY` | Prometheus пишет метрики в workspace Monium |
 | `logging-secret` | `LOGGING_API_KEY` | Fluent Bit пишет логи в Monium Logs |
 
+## Управление секретами: External Secrets Operator
+
+Секретные значения приложения хранятся только в Lockbox. В кластер их доставляет [External Secrets Operator](https://external-secrets.io/latest/) (ESO): он читает секрет Lockbox и создаёт обычный Kubernetes Secret, который приложение подключает через `envFrom`. В репозитории, в `values.yaml` и в `--set` секретов нет.
+
+`ExternalSecret` берёт из секрета Lockbox ключи, перечисленные в `externalSecret.properties` (`values.yaml`), и складывает их в Secret `k8s-secret` в namespace приложения. ID секрета Lockbox передаётся при деплое из output `lockbox_app_secret_id`.
+
+### Установка
+
+```bash
+make eso-install    # ESO и ClusterSecretStore
+make helm-deploy    # приложение и ExternalSecret
+```
+
+Порядок важен: `ClusterSecretStore` должен существовать до установки чарта приложения, иначе `ExternalSecret` не сможет синхронизироваться.
+
+Нюансы:
+
+- Helm-чарт ESO получает ключ через `--set-file auth.json=./secret.eso-sa-key.json` и сам создаёт из него Secret `sa-creds` (ключ `key`) в namespace `eso`. Этот Secret единственный, который создаётся «вручную» из файла: ESO должен чем-то аутентифицироваться в Lockbox ещё до того, как сможет читать из него секреты.
+- ESO поддерживает только авторизованный ключ сервисного аккаунта (JSON), API-ключ не подходит.
+- Чарт ESO не создаёт `ClusterSecretStore`, поэтому он применяется отдельным манифестом `k8s/eso/secret-store.yaml`.
+
+### Проверка
+
+```bash
+kubectl get pods -n eso                      # все поды Running
+kubectl get clustersecretstore               # хранилище в статусе Valid / Ready
+kubectl get externalsecret -n app            # STATUS SecretSynced, READY True
+kubectl describe secret k8s-secret -n app    # имена ключей (значения не выводятся)
+```
+
+### Ротация значений
+
+ESO сверяет Secret с последней версией секрета Lockbox раз в `refreshInterval` (по умолчанию 1 час). Приложение читает переменные окружения при старте контейнера, поэтому после обновления Secret поды нужно перезапустить. Автоматического перезапуска в проекте нет: перезапуск входит в процедуру. Rolling update (`maxUnavailable: 0`, две реплики, PDB) заменяет поды без простоя.
+
+Ротируем S3-ключ приложения. Terraform выпускает новый ключ и записывает его в Lockbox новой версией секрета, ESO подтягивает эту версию в Secret `k8s-secret`, а после перезапуска поды начинают использовать новый ключ.
+
+1. Перевыпустить ключ:
+
+   ```bash
+   cd terraform
+   terraform apply -replace=yandex_iam_service_account_static_access_key.s3_app_key
+   ```
+
+   В плане должны быть замена ключа и новая версия секрета `app_secret_v1`.
+
+2. Запустить синхронизацию:
+
+   ```bash
+   kubectl -n app annotate externalsecret prod-app-bulletin-board-secret force-sync=$(date +%s) --overwrite
+   kubectl -n app get externalsecret          # LAST SYNC обновился, SecretSynced
+   ```
+
+   Повторите первую команду: хеш должен измениться. Значит, Secret обновился.
+
+3. Перезапустить поды, чтобы они прочитали новое значение:
+
+   ```bash
+   kubectl -n app rollout restart deployment/prod-app-bulletin-board
+   kubectl -n app rollout status deployment/prod-app-bulletin-board
+   ```
+
+4. Проверить, что простоя нет. Во время шага 3 в другом терминале:
+
+   ```bash
+   curl -I http://<EXTERNAL-IP>/
+   ```
+
+   Все ответы `200`. После выката проверьте, что приложение работает с S3 (например, загрузите файл через интерфейс).
+
+Старый ключ удаляется сразу при `terraform apply`, поэтому до перезапуска (шаг 3) старые поды не смогут работать с S3, остальное приложение доступно.
+
+
 ## Деплой приложения в Kubernetes (Helm)
 
-Приложение упаковано в Helm-чарт [`k8s/bulletin-board/`](k8s/bulletin-board/) и выкатывается одним релизом `prod-app` в namespace `app` (namespace создаётся при установке). То, что зависит от инфраструктуры (строка подключения к БД, имя бакета, пароли и ключи), подставляется при деплое из Lockbox и outputs Terraform.
+Приложение упаковано в Helm-чарт [`k8s/bulletin-board/`](k8s/bulletin-board/) и выкатывается одним релизом `prod-app` в namespace `app` (namespace создаётся при установке). Имя бакета и ID секрета Lockbox подставляются при деплое из outputs Terraform, а секретные значения чарт в кластер не передаёт: их синхронизирует External Secrets Operator.
 
 Образ приложения: `aleksved/project-devops-deploy` (Docker Hub). Тег зафиксирован в `values.yaml` (`image.tag`, хеш коммита), поэтому разные ревизии релиза запускают разные версии образа и откат действительно меняет версию приложения.
 
@@ -250,14 +323,14 @@ yc lockbox payload get \
 | `deployment.yaml` | Deployment приложения |
 | `service.yaml` | Service типа LoadBalancer: внешний IP, порт 80 → порт 8080 приложения |
 | `service-metrics.yaml` | Service типа ClusterIP на служебный порт 9090 (метрики и пробы); наружу не публикуется |
-| `config.yaml.tpl` | ConfigMap с несекретными параметрами приложения |
-| `secret.yaml.tpl` | Secret с паролем БД и ключами S3 |
+| `config.yaml` | ConfigMap с несекретными параметрами приложения (профиль, бакет, регион и endpoint S3, порт management) |
+| `external-secret.yaml` | ExternalSecret: синхронизирует из Lockbox Secret `k8s-secret` с параметрами БД и ключами S3 |
 | `hpa.yaml` | HorizontalPodAutoscaler (2–3 реплики по CPU и памяти) |
 | `pdb.yaml` | PodDisruptionBudget (минимум 1 доступный под) |
 | `service-monitor.yaml` | ServiceMonitor: Prometheus скрейпит Service метрик |
 | `alerts.yaml` | PrometheusRule с правилами алертов |
 
-Ingress не используется: приложение одно, домена и HTTPS нет, поэтому трафик принимает Service типа LoadBalancer. Шаблон оставлен выключенным (`ingress.enabled: false`). Чтобы Ingress заработал, нужен ещё ingress-controller (например, `ingress-nginx`), в проект он не входит.
+Ingress не используется: приложение одно, домена и HTTPS нет, поэтому трафик принимает Service типа LoadBalancer.
 
 Включение необязательных ресурсов:
 
@@ -266,7 +339,6 @@ Ingress не используется: приложение одно, домен
 | `autoscaling.enabled` | HPA |
 | `podDisruptionBudget.enabled` | PDB |
 | `serviceMonitor.enabled` | Service метрик, ServiceMonitor и PrometheusRule |
-| `ingress.enabled` | Ingress |
 
 ### Основные параметры `values.yaml`
 
@@ -281,16 +353,16 @@ Ingress не используется: приложение одно, домен
 | `serviceMonitor.path`, `serviceMonitor.interval` | `/actuator/prometheus`, `30s` | Путь и период скрейпа |
 | `prometheusOperator.releaseName` | `prometheus` | Значение метки `release`, по которой Prometheus находит ServiceMonitor и PrometheusRule |
 | `resources` | requests 200m / 512Mi, limits 500m / 768Mi | Ресурсы пода |
-| `configMap.*` | пустые для БД и бакета | Несекретные параметры приложения |
-| `lockboxSecret.*` | пустые | Пароль БД и ключи S3 |
+| `configMap.*` | профиль `prod`, регион и endpoint S3, порт management; `storage_s3_bucket` пустой | Несекретные параметры приложения |
+| `externalSecret.*` | интервал `1h`, `cluster-secret-store`, Secret `k8s-secret`; `remoteRefKey` пустой | Настройки ExternalSecret и список ключей Lockbox (`properties`) |
 
-Значения для БД, бакета и секретов в `values.yaml` пустые намеренно: реальные данные в репозиторий не попадают.
+Имя бакета и ID секрета Lockbox (`externalSecret.remoteRefKey`) в `values.yaml` пустые намеренно: они подставляются при деплое из outputs Terraform. Значений секретов в чарте нет вообще, в `externalSecret.properties` перечислены только имена ключей.
 
 ### Предварительные условия
 
 1. Инфраструктура создана (`make apply`).
 2. Получен kubeconfig (см. раздел «Доступ к кластеру Kubernetes»).
-3. У пользователя есть право читать секрет Lockbox (например, роль `lockbox.payloadViewer`).
+3. Установлен External Secrets Operator и создан `ClusterSecretStore` (`make eso-install`): без них `ExternalSecret` не синхронизируется, и поды не получат Secret `k8s-secret`.
 4. Установлен Prometheus Operator (`make prometheus-install`): чарт создаёт ServiceMonitor и PrometheusRule, а их CRD ставит Prometheus Operator. Без него установка чарта завершится ошибкой. Если мониторинг не нужен, отключите его: `--set serviceMonitor.enabled=false`.
 
 ### Деплой
@@ -527,7 +599,7 @@ Alertmanager работает в Monium, и конфигурация загру�
 - Файлы `secret.*` исключены из git через `.gitignore`.
 - В репозитории лежит `terraform.tfvars` с идентификаторами облака и каталога. Это не учётные данные: без токена они доступа не дают.
 - Файл `.terraform.lock.hcl` коммитится, чтобы версии провайдеров были воспроизводимы.
-- Сервисному аккаунту нод роли не назначены: образы для приложения берутся из публичного Docker Hub, а не из Yandex Container Registry.
 - API-ключи для метрик и логов выданы отдельным сервисным аккаунтам с минимальными правами (запись метрик и запись логов), хранятся в Lockbox и в репозиторий не попадают. Helm сохраняет значения релиза в Secret кластера, поэтому доступ к namespace `prometheus-operator-space` и `fluent-bit-monium` должен быть ограничен.
 - Служебный порт приложения (9090, `/actuator`) наружу не публикуется: метрики скрейпятся через отдельный Service типа ClusterIP.
-- Секретные значения для Kubernetes в репозитории не хранятся: в `values.yaml` для них пустые значения, а `make helm-deploy` берёт их из Lockbox и передаёт через `--set`. Helm сохраняет значения и манифесты релиза в Secret `sh.helm.release.v1.*` в namespace, а сам Secret приложения лежит в кластере в base64 (это не шифрование). Поэтому пароли можно прочитать через `helm get values prod-app -n app`, историю релизов и Secret, и доступ к namespace должен быть ограничен. Пока `make helm-deploy` работает, значения также видны в списке процессов на рабочей машине.
+- Секретные значения приложения в репозитории не хранятся: в Git и в `values.yaml` их нет, чарт содержит только ID секрета Lockbox и имена ключей. Secret `k8s-secret` создаёт ESO, поэтому пароли не попадают ни в `--set`, ни в историю Helm-релиза `prod-app`, ни в список процессов. Secret в кластере хранится в base64 (это не шифрование), поэтому доступ к namespace `app` должен быть ограничен.
+- Секреты для метрик и логов (`monitoring-secret`, `logging-secret`) передаются в чарты Prometheus и Fluent Bit командами `make prometheus-install` и `make logging-install` через `--set` (см. выше), а не через ESO.
