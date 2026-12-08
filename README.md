@@ -4,6 +4,10 @@
 
 Разверните приложение в Managed Kubernetes в облаке. Кластер описывается в Terraform, приложение выкатывается Helm-чартом, а метрики, логи и секреты подключаются к кластеру.
 
+## Ссылка на приложение
+
+- https://github.com/AleksVedenyev/project-devops-deploy
+
 ## Инфраструктура проекта в Yandex Cloud (Terraform)
 
 Terraform-конфигурация для приложения. Создаёт:
