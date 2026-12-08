@@ -4,8 +4,6 @@ metadata:
   name: {{ include "bulletin-board.fullname" . }}-config
 data:
   SPRING_PROFILES_ACTIVE: {{ .Values.configMap.spring_profiles_active | quote }}
-  SPRING_DATASOURCE_URL: {{ .Values.configMap.spring_datasource_url | quote }}
-  SPRING_DATASOURCE_USERNAME: {{ .Values.configMap.spring_datasource_username | quote }}
   STORAGE_S3_BUCKET: {{ .Values.configMap.storage_s3_bucket | quote }}
   STORAGE_S3_REGION: {{ .Values.configMap.storage_s3_region | quote }}
   STORAGE_S3_ENDPOINT: {{ .Values.configMap.storage_s3_endpoint | quote }}

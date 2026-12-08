@@ -13,7 +13,6 @@ serviceAccount:
 
 podAnnotations:
   checksum/config: '{{ include (print $.Template.BasePath "/config.yaml") . | sha256sum }}'
-  checksum/secret: '{{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}'
 
 podLabels: {}
 
@@ -109,7 +108,6 @@ autoscaling:
   minReplicas: 2
   maxReplicas: 3
   targetCPUUtilizationPercentage: 80
-  targetMemoryUtilizationPercentage: 80
 
 podDisruptionBudget:
   enabled: true
@@ -117,17 +115,24 @@ podDisruptionBudget:
 
 configMap:
   spring_profiles_active: "prod"
-  spring_datasource_url: ""
-  spring_datasource_username: ""
   storage_s3_bucket: ""
   storage_s3_region: "ru-central1"
   storage_s3_endpoint: "https://storage.yandexcloud.net"
   management_server_port: "9090"
 
-lockboxSecret:
-  spring_datasource_password: ""
-  storage_s3_accesskey: ""
-  storage_s3_secretkey: ""
+externalSecret:
+  refreshInterval: 1h
+  storeName: cluster-secret-store
+  storeKind: ClusterSecretStore
+  targetName: k8s-secret
+  remoteRefKey: ""
+  properties:
+    - SPRING_DATASOURCE_URL
+    - SPRING_DATASOURCE_USERNAME
+    - SPRING_DATASOURCE_PASSWORD
+    - STORAGE_S3_ACCESSKEY
+    - STORAGE_S3_SECRETKEY
+
 
 alerts:
   metadata:

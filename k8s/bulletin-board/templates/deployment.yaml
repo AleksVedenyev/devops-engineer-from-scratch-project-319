@@ -55,7 +55,7 @@ spec:
             - configMapRef:
                 name: {{ include "bulletin-board.fullname" . }}-config
             - secretRef:
-                name: {{ include "bulletin-board.fullname" . }}-secret
+                name: {{ .Values.externalSecret.targetName }}
           {{- with .Values.startupProbe }}
           startupProbe:
             {{- toYaml . | nindent 12 }}

@@ -1,19 +1,30 @@
 .PHONY: init format validate plan apply output destroy prometheus-install \
-		logging-install lint template helm-deploy uninstall
+		logging-install lint template helm-deploy uninstall eso-install
 
+# Переменные директорий
 TF_DIR := terraform
 K8S_DIR := k8s
 HELM_DIR := k8s/bulletin-board
-NAMESPACE := app
+
+# Переменные Helm-чарта kube-prometheus-stack
 PROM_CHART := oci://cr.yandex/yc-marketplace/yandex-cloud/prometheus/charts/kube-prometheus-stack
 PROM_CHART_VERSION := 88.5.2-1
 PROM_NS = prometheus-operator-space
 PROM_WORKSPACEID = monso1couethq5nc4ekk
+
+# Переменные Helm-чарта luent-bit-collector
 FLUENT_CHART := oci://cr.yandex/yc-marketplace/yandex-cloud/fluent-bit-monium/charts/fluent-bit-collector
 FLUENT_CHART_VERSION := '1.0.9+3'
 FLUENT_NS := fluent-bit-monium
+
+# Переменные Helm-чарта приложения
 APP_NS := app
 APP_RELEASE_NAME := prod-app
+
+# Переменные Helm-чарта External Secrets Operator
+ESO_CHART := oci://cr.yandex/yc-marketplace/yandex-cloud/external-secrets/charts/external-secrets
+ESO_CHART_VERSION := 2.5.0-2
+ESO_NS := eso
 
 init:
 	@cd $(TF_DIR) && terraform init -backend-config=secret.backend.tfvars
@@ -58,7 +69,7 @@ logging-install:
   	  --create-namespace \
 	  --set monium.projectId=folder__b1gclhrkrafjp6jmgnps \
 	  --set monium.cluster=default \
-	  --set 'monium.namespaces={app}' \
+	  --set 'monium.namespaces={$(APP_NS)}' \
 	  --set monium.auth.apiKey="$$LOGGING_API_KEY"
 
 lint:
@@ -67,25 +78,25 @@ lint:
 template:
 	@cd $(HELM_DIR) && helm template .	
 
+eso-install:
+	@cd $(TF_DIR) && \
+    helm upgrade --install external-secrets $(ESO_CHART) --version $(ESO_CHART_VERSION) \
+      --namespace $(ESO_NS) \
+      --create-namespace \
+      --set-file auth.json=./secret.eso-sa-key.json && \
+	cd ../$(K8S_DIR)/eso && \
+	kubectl --namespace $(ESO_NS) apply -f secret-store.yaml
+
 helm-deploy:
 	cd $(TF_DIR) && \
 	LOCKBOX_ID=$$(terraform output -raw lockbox_app_secret_id) && \
-	SPRING_DATASOURCE_URL=$$(yc lockbox payload get --id $$LOCKBOX_ID --key SPRING_DATASOURCE_URL) && \
-	SPRING_DATASOURCE_USERNAME=$$(yc lockbox payload get --id $$LOCKBOX_ID --key SPRING_DATASOURCE_USERNAME) && \
 	STORAGE_S3_BUCKET=$$(terraform output -raw s3_bucket) && \
-	SPRING_DATASOURCE_PASSWORD=$$(yc lockbox payload get --id $$LOCKBOX_ID --key SPRING_DATASOURCE_PASSWORD) && \
-	STORAGE_S3_ACCESSKEY=$$(yc lockbox payload get --id $$LOCKBOX_ID --key STORAGE_S3_ACCESSKEY) && \
-	STORAGE_S3_SECRETKEY=$$(yc lockbox payload get --id $$LOCKBOX_ID --key STORAGE_S3_SECRETKEY) && \
 	cd ../$(HELM_DIR)/ && \
 	helm upgrade --install $(APP_RELEASE_NAME) . \
   	  --namespace $(APP_NS) \
   	  --create-namespace \
-	  --set-string configMap.spring_datasource_url="$$SPRING_DATASOURCE_URL" \
-	  --set configMap.spring_datasource_username="$$SPRING_DATASOURCE_USERNAME" \
 	  --set configMap.storage_s3_bucket="$$STORAGE_S3_BUCKET" \
-	  --set lockboxSecret.spring_datasource_password="$$SPRING_DATASOURCE_PASSWORD" \
-	  --set lockboxSecret.storage_s3_accesskey="$$STORAGE_S3_ACCESSKEY" \
-	  --set lockboxSecret.storage_s3_secretkey="$$STORAGE_S3_SECRETKEY"
+	  --set-string externalSecret.remoteRefKey="$$LOCKBOX_ID" \
 	  --wait --timeout 5m
 
 uninstall:
