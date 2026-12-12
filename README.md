@@ -10,7 +10,7 @@
 
 ## Ссылка на задеплоенное приложение
 
-- http://84.201.159.25
+- http://89.169.158.129
 
 ## Инфраструктура проекта в Yandex Cloud (Terraform)
 
@@ -207,6 +207,25 @@ kubectl get nodes
 
 Адрес API и CA-сертификат кластера также доступны в outputs `cluster_endpoint` и `cluster_ca_certificate`, если нужно собрать kubeconfig вручную.
 
+## Порядок развёртывания
+
+Команды зависят друг от друга: чарт приложения создаёт `ExternalSecret`, `ServiceMonitor` и `PrometheusRule`, поэтому ESO и Prometheus Operator должны быть установлены раньше него. Выполняйте шаги по порядку, подробности по каждому описаны в разделах ниже.
+
+| № | Команда | Что появляется | Зачем нужен до следующих шагов |
+|---|---------|----------------|--------------------------------|
+| 1 | `make apply` | кластер, БД, bucket, секреты Lockbox | основа для всего остального |
+| 2 | `yc managed-kubernetes cluster get-credentials ... --external` | kubeconfig | нужен для всех команд `kubectl` и `helm` (см. «Доступ к кластеру Kubernetes») |
+| 3 | `make eso-install` | External Secrets Operator и `ClusterSecretStore` | без хранилища `ExternalSecret` из чарта не синхронизируется, и поды не получат Secret |
+| 4 | `make prometheus-install` | Prometheus Operator, CRD `ServiceMonitor` и `PrometheusRule`, namespace `prometheus-operator-space` | без CRD установка чарта завершится ошибкой |
+| 5 | `make helm-deploy` | приложение, ExternalSecret, ServiceMonitor, алерты | требует шагов 3 и 4 |
+| 6 | `make logging-install` | Fluent Bit | не зависит от остальных, выполняется в любой момент после шага 2 |
+
+Шаги 3 и 4 независимы друг от друга, их можно менять местами.
+
+Что делается вручную один раз до этого порядка: бакет состояния Terraform и токен (раздел «Подготовка»), ключ сервисного аккаунта для ESO (`secret.eso-sa-key.json`), workspace Prometheus в Monium и канал уведомлений (раздел «Мониторинг и логирование»).
+
+Если `make helm-deploy` запущен раньше шагов 3–4, установите недостающее и повторите деплой. Если релиз при этом остался в статусе `failed` (`helm list -n app -a`), сначала выполните `make uninstall`.
+
 ## PostgreSQL: параметры подключения
 
 | Параметр | Значение |
@@ -257,10 +276,9 @@ yc lockbox payload get \
 
 ```bash
 make eso-install    # ESO и ClusterSecretStore
-make helm-deploy    # приложение и ExternalSecret
 ```
 
-Порядок важен: `ClusterSecretStore` должен существовать до установки чарта приложения, иначе `ExternalSecret` не сможет синхронизироваться.
+Это шаг 3 в разделе [«Порядок развёртывания»](#порядок-развёртывания). Он выполняется до `make helm-deploy`: `ClusterSecretStore` должен существовать до установки чарта приложения, иначе `ExternalSecret` не сможет синхронизироваться. Сам `ExternalSecret` создаётся чартом приложения.
 
 Нюансы:
 
@@ -373,11 +391,13 @@ Ingress не используется: приложение одно, домен
 3. Установлен External Secrets Operator и создан `ClusterSecretStore` (`make eso-install`): без них `ExternalSecret` не синхронизируется, и поды не получат Secret `k8s-secret`.
 4. Установлен Prometheus Operator (`make prometheus-install`): чарт создаёт ServiceMonitor и PrometheusRule, а их CRD ставит Prometheus Operator. Без него установка чарта завершится ошибкой. Если мониторинг не нужен, отключите его: `--set serviceMonitor.enabled=false`.
 
+Общая последовательность всех шагов описана в разделе [«Порядок развёртывания»](#порядок-развёртывания).
+
 ### Деплой
 
 ```bash
 make lint          # проверка чарта
-make template      # просмотр отрендеренных манифестов (значения БД и секретов пустые)
+make template      # просмотр отрендеренных манифестов (имя бакета и ID секрета Lockbox пустые)
 make helm-deploy   # установка или обновление релиза
 ```
 
@@ -425,7 +445,7 @@ curl http://localhost:9090/actuator/health
 ### Обновление
 
 - **Новая версия образа.** Измените `image.tag` в `values.yaml` и выполните `make helm-deploy`.
-- **Изменение конфигурации.** Измените значение в `values.yaml` (или в источнике: Lockbox, Terraform) и выполните `make helm-deploy`. В pod template чарта есть аннотации `checksum/config` и `checksum/secret`: при изменении ConfigMap или Secret они меняются, и поды перезапускаются автоматически.
+- **Изменение конфигурации.** Измените значение в `values.yaml` (или в источнике: Lockbox, Terraform) и выполните `make helm-deploy`. При изменении ConfigMap меняется аннотация `checksum/config` в pod template, и поды перезапускаются автоматически. Значения секретов (Secret `k8s-secret`) так не отслеживаются: после их обновления поды перезапускаются вручную, см. «Ротация значений» в разделе про External Secrets Operator.
 - **Принудительный перезапуск без изменений:** `kubectl -n app rollout restart deployment/prod-app-bulletin-board`.
 
 ### История релизов и откат
@@ -480,7 +500,7 @@ Workspace, конфигурация Alertmanager и дашборд в проек
 ### Предварительные условия
 
 1. Инфраструктура создана (`make apply`): вместе с ней появляются сервисные аккаунты, API-ключи и секреты Lockbox.
-2. Получен kubeconfig. Приложение разворачивается через `make helm-deploy` после `make prometheus-install` (порядок описан ниже).
+2. Получен kubeconfig. Приложение разворачивается через `make helm-deploy` после `make prometheus-install` (см. [«Порядок развёртывания»](#порядок-развёртывания)).
 3. У пользователя есть право читать секреты Lockbox (`lockbox.payloadViewer`).
 4. В Monium создан workspace для Prometheus: **Monium → Managed Service for Prometheus → Создать workspace**. Его ID укажите в `PROM_WORKSPACEID` в `Makefile`.
 5. В Monium создан канал уведомлений (в нашем случае e-mail с именем `Email_notification`). Это имя используется в конфигурации Alertmanager.
@@ -489,10 +509,9 @@ Workspace, конфигурация Alertmanager и дашборд в проек
 
 ```bash
 make prometheus-install
-make helm-deploy
 ```
 
-Порядок важен: CRD для ServiceMonitor и PrometheusRule создаёт Helm-чарт Prometheus Operator, поэтому `helm-deploy` запускается после `prometheus-install`. Правила алертов создаются в namespace `prometheus-operator-space`, который тоже появляется при установке Prometheus.
+Это шаг 4 в разделе [«Порядок развёртывания»](#порядок-развёртывания). Он выполняется до `make helm-deploy`: CRD для ServiceMonitor и PrometheusRule создаёт Helm-чарт Prometheus Operator, а чарт приложения эти ресурсы использует. Правила алертов создаются в namespace `prometheus-operator-space`, который тоже появляется при установке Prometheus. Метрики приложения начнут собираться после `make helm-deploy`.
 
 `make prometheus-install`:
 
