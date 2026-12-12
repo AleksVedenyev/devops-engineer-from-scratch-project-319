@@ -83,12 +83,14 @@ eso-install:
     helm upgrade --install external-secrets $(ESO_CHART) --version $(ESO_CHART_VERSION) \
       --namespace $(ESO_NS) \
       --create-namespace \
-      --set-file auth.json=./secret.eso-sa-key.json && \
+      --set-file auth.json=./secret.eso-sa-key.json \
+	  --wait \
+	  --timeout 5m && \
 	cd ../$(K8S_DIR)/eso && \
 	kubectl --namespace $(ESO_NS) apply -f secret-store.yaml
 
 helm-deploy:
-	cd $(TF_DIR) && \
+	@cd $(TF_DIR) && \
 	LOCKBOX_ID=$$(terraform output -raw lockbox_app_secret_id) && \
 	STORAGE_S3_BUCKET=$$(terraform output -raw s3_bucket) && \
 	cd ../$(HELM_DIR)/ && \
