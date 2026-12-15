@@ -3,7 +3,7 @@
 # ========================================================
 
 resource "yandex_storage_bucket" "app_bucket" {
-  bucket                = "app-bucket-project-devops-deploy"
+  bucket                = var.app_bucket_name
   folder_id             = var.yc_folder_id
   max_size              = 30000000
   default_storage_class = "STANDARD"

@@ -4,7 +4,6 @@ terraform {
       s3 = "https://storage.yandexcloud.net"
     }
     region                      = "ru-central1"
-    bucket                      = "yc-project-devops-deploy-state"
     use_lockfile                = true
     skip_region_validation      = true
     skip_credentials_validation = true
