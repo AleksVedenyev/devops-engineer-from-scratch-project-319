@@ -104,6 +104,7 @@ yc_folder_id = "<folder-id>"
 key        = "terraform.tfstate"      # путь к файлу состояния внутри бакета
 access_key = "<key_id из шага 2>"
 secret_key = "<secret из шага 2>"
+bucket     = "имя бакета, должно быть уникальным в рамках всего S3"
 ```
 
 Шаблон лежит в `terraform/example.secret.backend.tfvars`.
